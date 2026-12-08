@@ -199,10 +199,10 @@ void main() {
     if (const bool.fromEnvironment('REVIEW_SHOTS')) {
       await state.appearance.setMode(ThemeMode.dark);
       await tester.pumpAndSettle();
-      await review(tester, 'home-dark-0.8.1');
+      await review(tester, 'home-dark-0.8.2');
       await state.appearance.setMode(ThemeMode.light);
       await tester.pumpAndSettle();
-      await review(tester, 'home-light-0.8.1');
+      await review(tester, 'home-light-0.8.2');
     }
     expect(find.bySemanticsLabel('续航 520 公里'), findsOneWidget);
     expect(find.bySemanticsLabel('油量 65%'), findsOneWidget);
@@ -218,10 +218,10 @@ void main() {
     if (const bool.fromEnvironment('REVIEW_SHOTS')) {
       await state.appearance.setMode(ThemeMode.dark);
       await tester.pumpAndSettle();
-      await review(tester, 'profile-dark-0.8.1');
+      await review(tester, 'profile-dark-0.8.2');
       await state.appearance.setMode(ThemeMode.light);
       await tester.pumpAndSettle();
-      await review(tester, 'profile-light-0.8.1');
+      await review(tester, 'profile-light-0.8.2');
     }
     expect(find.text('已连接吉利账号'), findsOneWidget);
     await tester.scrollUntilVisible(

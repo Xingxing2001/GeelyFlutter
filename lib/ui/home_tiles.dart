@@ -104,54 +104,10 @@ class HomeTiles extends StatelessWidget {
               Expanded(
                 child: _action(
                   c,
-                  state.locked == null
-                      ? '车锁'
-                      : state.locked!
-                      ? '解锁'
-                      : '锁车',
-                  state.isDriving
-                      ? '行驶中暂不可用'
-                      : state.locked == null
-                      ? '车锁状态待同步'
-                      : state.locked!
-                      ? '车门已锁定'
-                      : '车门未锁',
-                  state.locked == false ? 'unlock' : 'lock',
-                  state.remoteBlocked
-                      ? null
-                      : () => runControl(
-                          c,
-                          state,
-                          ControlCommand.lock(state.locked != true),
-                        ),
-                  accent: true,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _action(
-                  c,
-                  '空调调节',
+                  '空调',
                   '车内 ${state.value('climateStatus', 'interiorTemp')}°',
                   'climate',
                   () => pushPage(c, ClimatePage(state: state)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: gap),
-        SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              Expanded(
-                child: _action(
-                  c,
-                  '门窗',
-                  '开合状态',
-                  'window',
-                  () => pushPage(c, WindowsPage(state: state)),
                   small: true,
                 ),
               ),

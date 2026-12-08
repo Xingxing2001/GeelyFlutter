@@ -87,4 +87,48 @@ void main() {
     expect(seatTarget(SeatMode.massage, 0), isNull);
     expect(seatTarget(SeatMode.massage, 1), isNull);
   });
+  testWidgets(
+    'a full drag is discarded if disabled or the reported lock changes',
+    (tester) async {
+      final fired = <bool>[];
+      Future<void> show(bool enabled, bool locked) => tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 360,
+                child: LockSlider(
+                  enabled: enabled,
+                  locked: locked,
+                  onLock: fired.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await show(true, true);
+      await tester.pumpAndSettle();
+      var pointer = await tester.startGesture(
+        tester.getCenter(find.byType(LockSlider)),
+      );
+      await pointer.moveBy(const Offset(250, 0));
+      await tester.pump();
+      await show(false, true);
+      await pointer.up();
+      await tester.pumpAndSettle();
+      expect(fired, isEmpty);
+      await show(true, true);
+      await tester.pumpAndSettle();
+      pointer = await tester.startGesture(
+        tester.getCenter(find.byType(LockSlider)),
+      );
+      await pointer.moveBy(const Offset(-250, 0));
+      await tester.pump();
+      await show(true, false);
+      await pointer.up();
+      await tester.pumpAndSettle();
+      expect(fired, isEmpty);
+    },
+  );
 }

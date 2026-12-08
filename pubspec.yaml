@@ -1,7 +1,7 @@
 name: xingyue_app
 description: 星越 L 车主客户端
 publish_to: none
-version: 0.8.1+21
+version: 0.8.2+22
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:

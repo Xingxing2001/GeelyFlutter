@@ -1,19 +1,23 @@
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'design.dart';
 
 /// Drag fully left to lock, fully right to unlock. Anything short springs back.
-/// Hidden from screen readers: the lock and unlock buttons do the same job.
+/// Screen readers expose explicit lock/unlock actions through the same callback.
 class LockSlider extends StatefulWidget {
   final bool? locked;
   final bool enabled;
   final ValueChanged<bool> onLock;
+  final String? disabledReason;
   const LockSlider({
     super.key,
     required this.locked,
     required this.onLock,
     this.enabled = true,
+    this.disabledReason,
   });
   @override
   State<LockSlider> createState() => _LockSliderState();
@@ -24,7 +28,18 @@ class _LockSliderState extends State<LockSlider> {
   double x = 0;
   bool dragging = false, armed = false;
 
+  @override
+  void didUpdateWidget(LockSlider old) {
+    super.didUpdateWidget(old);
+    if (old.enabled != widget.enabled || old.locked != widget.locked) {
+      x = 0;
+      dragging = false;
+      armed = false;
+    }
+  }
+
   void move(double delta, double travel) {
+    if (travel <= 0 || !widget.enabled) return;
     final next = (x + delta / travel).clamp(-1.0, 1.0);
     final ready = next.abs() >= threshold;
     if (ready && !armed) HapticFeedback.mediumImpact();
@@ -48,15 +63,33 @@ class _LockSliderState extends State<LockSlider> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ExcludeSemantics(
+    return Semantics(
+      label: '车锁控制',
+      value: widget.enabled
+          ? (widget.locked == null
+                ? '状态待同步'
+                : widget.locked!
+                ? '已锁定'
+                : '已解锁')
+          : (widget.disabledReason ?? '暂不可用'),
+      enabled: widget.enabled,
+      excludeSemantics: true,
+      customSemanticsActions: widget.enabled
+          ? {
+              const CustomSemanticsAction(label: '锁车'): () =>
+                  widget.onLock(true),
+              const CustomSemanticsAction(label: '解锁'): () =>
+                  widget.onLock(false),
+            }
+          : null,
       child: LayoutBuilder(
         builder: (context, box) {
-          final travel = (box.maxWidth - knob) / 2 - pad;
+          final travel = math.max(0.0, (box.maxWidth - knob) / 2 - pad);
           Widget end(String icon, String label, bool right) {
             final near = right ? x > 0 : x < 0;
             // Highlight the action that would change something.
             final next = widget.locked == right && widget.locked != null;
-            final color = near || (x == 0 && next)
+            final color = widget.enabled && (near || (x == 0 && next))
                 ? colors.primary
                 : colors.onSurfaceVariant;
             final text = Text(
@@ -107,7 +140,7 @@ class _LockSliderState extends State<LockSlider> {
             onPointerCancel: (_) => finish(commit: false),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onHorizontalDragStart: widget.enabled
+              onHorizontalDragStart: widget.enabled && travel > 8
                   ? (d) => dragging =
                         (d.localPosition.dx - box.maxWidth / 2).abs() < knob
                   : null,
@@ -182,30 +215,44 @@ class _LockSliderState extends State<LockSlider> {
                       child: Container(
                         width: knob,
                         height: knob,
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xff2f8bff), Color(0xff0059cf)],
+                            colors: widget.enabled
+                                ? const [Color(0xff2f8bff), Color(0xff0059cf)]
+                                : [
+                                    colors.surfaceContainerHigh,
+                                    colors.surfaceContainerHigh,
+                                  ],
                           ),
-                          boxShadow: [
-                            BoxShadow(color: Color(0x66006ce8), blurRadius: 14),
-                          ],
+                          boxShadow: widget.enabled
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x66006ce8),
+                                    blurRadius: 14,
+                                  ),
+                                ]
+                              : const [],
                         ),
                         child: Center(
                           child: x == 0 && widget.locked == null
-                              ? const LineIcon(
-                                  'home',
+                              ? Icon(
+                                  Icons.help_outline_rounded,
                                   size: 26,
-                                  color: Colors.white,
+                                  color: widget.enabled
+                                      ? Colors.white
+                                      : colors.onSurfaceVariant,
                                 )
                               : LineIcon(
                                   x < 0 || (x == 0 && widget.locked == true)
                                       ? 'lock'
                                       : 'unlock',
                                   size: 26,
-                                  color: Colors.white,
+                                  color: widget.enabled
+                                      ? Colors.white
+                                      : colors.onSurfaceVariant,
                                 ),
                         ),
                       ),

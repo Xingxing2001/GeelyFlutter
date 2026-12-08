@@ -13,6 +13,7 @@ import 'package:xingyue_app/services/control_service.dart';
 import 'package:xingyue_app/ui/car_studio_page.dart';
 import 'package:xingyue_app/ui/car_view.dart';
 import 'package:xingyue_app/ui/home_page.dart';
+import 'package:xingyue_app/ui/lock_slider.dart';
 import 'app_test.dart' show TestClient, review;
 
 class CountClient extends TestClient {
@@ -118,13 +119,17 @@ void main() {
             '车辆健康',
             '闪灯寻车',
             '更多，全部车控',
-            '空调调节，车内 26°',
+            '空调，车内 26°',
           ]) {
             final rect = tester.getRect(find.bySemanticsLabel(label));
             expect(rect.bottom, lessThanOrEqualTo(nav.top + 1), reason: label);
             expect(rect.top, greaterThanOrEqualTo(0));
           }
           expect(find.bySemanticsLabel('平均油耗 7.5 L/100km'), findsOneWidget);
+          expect(
+            tester.getRect(find.byType(LockSlider)).bottom,
+            lessThanOrEqualTo(nav.top + 1),
+          );
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
         },
@@ -277,13 +282,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await review(tester, 'home-driving-dark-0.8.1');
+    await review(tester, 'home-driving-dark-0.8.2');
     expect(find.bySemanticsLabel('车门已解锁'), findsOneWidget);
     expect(find.text('行驶中'), findsOneWidget);
     state.status['basic']['speed'] = '0';
     state.notifyListeners();
     await tester.pumpAndSettle();
-    await review(tester, 'home-unlocked-dark-0.8.1');
+    await review(tester, 'home-unlocked-dark-0.8.2');
     await state.appearance.setMode(ThemeMode.light);
     await tester.pumpAndSettle();
     await state.setCarAppearance({
@@ -292,10 +297,92 @@ void main() {
       'reportAt': state.carReportKey,
     });
     await tester.pumpAndSettle();
-    await review(tester, 'home-window-preview-0.8.1');
+    await review(tester, 'home-window-preview-0.8.2');
     expect(find.text('外观预览'), findsOneWidget);
     expect(CarLook.of(state).frontWindow, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });
+  testWidgets(
+    'both lock states have a door badge and the sole control is the bottom slider',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final state = AppState(
+        TestClient()..session = {'account': {}, 'phone': '13800000000'},
+      )..starting = false;
+      await state.reload();
+      state.status['drivingSafetyStatus'] = {
+        for (final k in [
+          'doorLockStatusDriver',
+          'doorLockStatusDriverRear',
+          'doorLockStatusPassenger',
+          'doorLockStatusPassengerRear',
+        ])
+          k: '1',
+      };
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: const ValueKey('review'),
+          child: XingyueApp(state: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('车门已锁定'), findsOneWidget);
+      expect(find.byType(LockSlider), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^解锁，')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^锁车，')), findsNothing);
+      final slider = tester.getRect(find.byType(LockSlider)),
+          actions = tester.getRect(find.bySemanticsLabel('更多，全部车控'));
+      expect(slider.top, greaterThan(actions.bottom));
+      await review(tester, 'home-locked-light-0.8.2');
+      await state.appearance.setMode(ThemeMode.dark);
+      await tester.pumpAndSettle();
+      await review(tester, 'home-locked-dark-0.8.2');
+      state.status['drivingSafetyStatus']['doorLockStatusDriver'] = '0';
+      state.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('车门已解锁'), findsOneWidget);
+      state.status['drivingSafetyStatus'] = {};
+      state.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('车锁状态待同步'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'accessible slider action opens confirmation and cancel sends nothing',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final client = CountClient()
+        ..session = {'account': {}, 'phone': '13800000000'};
+      final state = AppState(client)..starting = false;
+      await state.garage.open('test');
+      await state.reload();
+      await tester.pumpWidget(XingyueApp(state: state));
+      await tester.pumpAndSettle();
+      state.selected = {...state.selected!, 'ownerFlag': true};
+      state.capability = {
+        for (final code in ControlCommand.lock(false).capabilities) code: 'Y',
+      };
+      state.status['basic']['speed'] = '0';
+      state.notifyListeners();
+      await tester.pumpAndSettle();
+      final semantics = tester.widget<Semantics>(find.bySemanticsLabel('车锁控制'));
+      final action = semantics.properties.customSemanticsActions!.entries
+          .firstWhere((e) => e.key.label == '解锁');
+      action.value();
+      await tester.pumpAndSettle();
+      expect(find.text('确认解锁车门？'), findsOneWidget);
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(client.commands, 0);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 }

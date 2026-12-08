@@ -7,6 +7,9 @@ import 'app_background.dart';
 import 'car_view.dart';
 import 'home_tiles.dart';
 import 'vehicle_pages.dart';
+import 'lock_slider.dart';
+import 'control_pages.dart';
+import '../models/control_command.dart';
 
 class HomePage extends StatelessWidget {
   final AppState state;
@@ -153,6 +156,19 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
                 HomeTiles(state: state, compact: compact),
+                SizedBox(height: compact ? 8 : 10),
+                LockSlider(
+                  key: ValueKey('lock-${state.vin}'),
+                  locked: state.locked,
+                  enabled: !state.remoteBlocked,
+                  disabledReason: state.isDriving
+                      ? '行驶中暂不可用'
+                      : state.controlBusy
+                      ? '操作处理中'
+                      : '暂不可用',
+                  onLock: (lock) =>
+                      runControl(c, state, ControlCommand.lock(lock)),
+                ),
               ],
             ),
           );
@@ -379,22 +395,34 @@ class HomePage extends StatelessWidget {
                 ),
               ),
             ),
-          if (!state.garage.preference('hideCar') && state.locked == false)
+          if (!state.garage.preference('hideCar'))
             Positioned(
               right: MediaQuery.sizeOf(context).width * .22,
               top: 240 * scale,
               child: Semantics(
-                label: '车门已解锁',
+                label: state.locked == null
+                    ? '车锁状态待同步'
+                    : state.locked!
+                    ? '车门已锁定'
+                    : '车门已解锁',
                 child: Glass(
                   radius: 20,
                   padding: const EdgeInsets.all(8),
-                  child: LineIcon(
-                    'unlock',
-                    size: 18,
-                    color: dark
-                        ? const Color(0xffd7bc88)
-                        : const Color(0xff886c3f),
-                  ),
+                  child: state.locked == null
+                      ? Icon(
+                          Icons.help_outline_rounded,
+                          size: 16,
+                          color: mutedOf(context),
+                        )
+                      : LineIcon(
+                          state.locked! ? 'lock' : 'unlock',
+                          size: 16,
+                          color: state.locked!
+                              ? colors.primary
+                              : (dark
+                                    ? const Color(0xffd7bc88)
+                                    : const Color(0xff886c3f)),
+                        ),
                 ),
               ),
             ),
