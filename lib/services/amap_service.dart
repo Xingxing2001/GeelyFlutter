@@ -1,0 +1,147 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
+import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../api/geely_client.dart';
+
+class AmapService {
+  Json config = {};
+  final Map<String, String> _addresses = {};
+  final http.Client transport;
+  AmapService({http.Client? transport})
+    : transport = transport ?? http.Client();
+  Future<void> initialize() async {
+    config = jsonDecode(await rootBundle.loadString('assets/maps/config.json'));
+  }
+
+  Future<Json> request(String path, Map<String, String> query) async {
+    if (config.isEmpty) {
+      await initialize();
+    }
+    final uri = Uri.https('restapi.amap.com', path, {
+      'key': '${config['serviceKey']}',
+      ...query,
+    });
+    try {
+      final r = await transport.get(uri).timeout(const Duration(seconds: 15));
+      final j = Map<String, dynamic>.from(jsonDecode(r.body));
+      if (r.statusCode != 200 || j['status'] != '1') {
+        throw GeelyException('高德服务暂不可用（${j['infocode'] ?? r.statusCode}）');
+      }
+      return j;
+    } on GeelyException {
+      rethrow;
+    } catch (_) {
+      throw const GeelyException('地图连接失败，请重试');
+    }
+  }
+
+  Future<String> address(double lat, double lon) async {
+    final cacheKey = "${lat.toStringAsFixed(5)},${lon.toStringAsFixed(5)}";
+    if (_addresses.containsKey(cacheKey)) {
+      return _addresses[cacheKey]!;
+    }
+    final j = await request('/v3/geocode/regeo', {
+      'location': '$lon,$lat',
+      'extensions': 'base',
+      'radius': '1000',
+    });
+    final address = '${j['regeocode']?['formatted_address'] ?? '暂无地址信息'}';
+    if (_addresses.length > 50) {
+      _addresses.remove(_addresses.keys.first);
+    }
+    _addresses[cacheKey] = address;
+    return address;
+  }
+
+  Future<List<Json>> search(String keyword, {double? lat, double? lon}) async {
+    final j = await request('/v3/place/text', {
+      'keywords': keyword,
+      'offset': '12',
+      'extensions': 'base',
+    });
+    return ((j['pois'] as List?) ?? [])
+        .whereType<Map>()
+        .map((e) => Map<String, dynamic>.from(e))
+        .where(
+          (e) =>
+              e['location'] is String &&
+              (e['location'] as String).contains(','),
+        )
+        .toList();
+  }
+
+  Future<Json> route(
+    double fromLat,
+    double fromLon,
+    double lat,
+    double lon, {
+    bool walking = false,
+  }) async {
+    final j = await request(
+      walking ? '/v3/direction/walking' : '/v3/direction/driving',
+      {
+        'origin': '$fromLon,$fromLat',
+        'destination': '$lon,$lat',
+        'extensions': 'base',
+      },
+    );
+    final paths = (j['route']?['paths'] as List?) ?? [];
+    if (paths.isEmpty) {
+      throw const GeelyException('没有找到可用路线');
+    }
+    return Map<String, dynamic>.from(paths.first);
+  }
+
+  Future<Position> phoneLocation() async {
+    if (!await Geolocator.isLocationServiceEnabled()) {
+      throw const GeelyException('请先打开手机定位服务');
+    }
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.deniedForever) {
+      throw const GeelyException('定位权限已关闭，请在系统设置中开启');
+    }
+    if (permission == LocationPermission.denied) {
+      throw const GeelyException('未获得定位权限');
+    }
+    return Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 20),
+      ),
+    );
+  }
+
+  Future<void> navigate(
+    double lat,
+    double lon,
+    String name, {
+    String mode = 'amap',
+  }) async {
+    final uri = mode == 'amap'
+        ? Uri.parse(
+            'amapuri://route/plan/?dlat=$lat&dlon=$lon&dname=${Uri.encodeComponent(name)}&dev=0&t=0',
+          )
+        : Uri.parse(
+            'baidumap://map/direction?destination=latlng:$lat,$lon|name:${Uri.encodeComponent(name)}&coord_type=gcj02&mode=driving',
+          );
+    if (await canLaunchUrl(uri) &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+    final web = Uri.https('uri.amap.com', '/navigation', {
+      'to': '$lon,$lat,$name',
+      'mode': 'car',
+      'src': '星越',
+      'coordinate': 'gaode',
+      'callnative': '1',
+    });
+    if (!await launchUrl(web, mode: LaunchMode.externalApplication)) {
+      throw const GeelyException('未能打开导航，请安装地图应用后重试');
+    }
+  }
+}

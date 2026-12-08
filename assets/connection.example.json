@@ -1,0 +1,10 @@
+{
+  "accountSecret": "",
+  "vehicleSecret": "",
+  "accountHeaders": {},
+  "vehicleHeaders": {},
+  "clientId": "",
+  "captchaType": "",
+  "vehicleEncryptKey": "",
+  "vehicleEncryptIv": ""
+}
