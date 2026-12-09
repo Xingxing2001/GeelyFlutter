@@ -72,6 +72,10 @@ class RealFuel {
 
   /// Oldest first: {odo, pct}.
   static RealFuel? gauge(List<dynamic> samples) {
+    final latest = samples.isEmpty ? null : samples.last;
+    final newestOdometer = latest is Map ? fuelNumber(latest['odo']) : null;
+    if (newestOdometer == null) return null;
+    final cutoff = newestOdometer - window;
     var km = 0.0, pct = 0.0;
     for (var i = samples.length - 1; i > 0 && km < window; i--) {
       final a = samples[i - 1], b = samples[i];
@@ -86,8 +90,10 @@ class RealFuel {
       final d = o2 - o1, rate = (p1 - p2) / 100 * tankLitres / (d + .01) * 100;
       // Long gaps may hide a refuel, as may an impossibly low thirst.
       if (d > 120 || (d >= 40 && (rate < 3 || rate > 30))) continue;
-      km += o2 - o1;
-      pct += p1 - p2;
+      if (o2 <= cutoff) break;
+      final distance = o1 < cutoff ? o2 - cutoff : d;
+      km += distance;
+      pct += d == 0 ? p1 - p2 : (p1 - p2) * distance / d;
     }
     return km < 200 ? null : _of(pct / 100 * tankLitres, km, '油箱实测');
   }

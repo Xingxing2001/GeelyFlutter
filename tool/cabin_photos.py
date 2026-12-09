@@ -42,7 +42,7 @@ save('cockpit',g[y0:y1],al[y0:y1],90)
 day=im;day=cv2.addWeighted(day,1.25,cv2.GaussianBlur(day,(0,0),1.8),-.25,4)
 save('cockpit_day',day[y0:y1],al[y0:y1],90)
 core=np.zeros((H,W),'f4')
-def stroke(l,w,v=1.): 
+def stroke(l,w,v=1.):
     m=np.zeros((H,W),'f4');cv2.polylines(m,[np.int32(np.array(P(l))*16)],False,float(v),int(w),cv2.LINE_AA,4);np.maximum(core,m,out=core)
 stroke([(662,621),(1000,622),(1388,620)],4);stroke([(226,650),(246,651)],4);stroke([(612,632),(660,634)],4)
 stroke([(966,700),(1120,704),(1300,700),(1396,688)],4,.8);stroke([(604,700),(690,712)],4,.8)

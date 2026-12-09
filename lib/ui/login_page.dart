@@ -397,67 +397,61 @@ class _LoginPageState extends State<LoginPage> {
                                   top: 12,
                                 ),
                                 child: Center(
-                                  // One line at any width; shrinks before it wraps.
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    // Offsets the blank left of the circle.
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(right: 11),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SizedBox(
-                                            width: 44,
-                                            height: 44,
-                                            child: Transform.scale(
-                                              scale: .8,
-                                              transformHitTests: false,
-                                              child: Checkbox(
-                                                value: agreed,
-                                                semanticLabel: '同意登录说明与数据隐私',
-                                                onChanged: busy
-                                                    ? null
-                                                    : (v) => setState(
-                                                        () => agreed = v!,
-                                                      ),
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                                shape: const CircleBorder(),
-                                                activeColor: Theme.of(
-                                                  context,
-                                                ).colorScheme.primary,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            '我已阅读并同意',
-                                            style: type(
-                                              11,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                          _agreementLink('《登录说明》', loginInfo),
-                                          Text(
-                                            '和',
-                                            style: type(
-                                              11,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                          _agreementLink(
-                                            '《数据与隐私》',
-                                            () => pushPage(
+                                  child: Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    children: [
+                                      SizedBox(
+                                        width: 44,
+                                        height: 44,
+                                        child: Transform.scale(
+                                          scale: .8,
+                                          transformHitTests: false,
+                                          child: Checkbox(
+                                            value: agreed,
+                                            semanticLabel: '同意登录说明与数据隐私',
+                                            onChanged: busy
+                                                ? null
+                                                : (v) => setState(
+                                                    () => agreed = v!,
+                                                  ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            shape: const CircleBorder(),
+                                            activeColor: Theme.of(
                                               context,
-                                              const PrivacyPage(),
-                                            ),
+                                            ).colorScheme.primary,
                                           ),
-                                        ],
+                                        ),
                                       ),
-                                    ),
+                                      Text(
+                                        '我已阅读并同意',
+                                        style: type(
+                                          11,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      _agreementLink('《登录说明》', loginInfo),
+                                      Text(
+                                        '和',
+                                        style: type(
+                                          11,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      _agreementLink(
+                                        '《数据与隐私》',
+                                        () => pushPage(
+                                          context,
+                                          const PrivacyPage(),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),

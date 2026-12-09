@@ -147,10 +147,9 @@ class AmapService {
         'tocoord': '$lat,$lon',
         'referer': 'xingyue',
       }),
-      'baidu' => Uri.https('api.map.baidu.com', '/marker', {
-        'location': '$lat,$lon',
-        'title': name,
-        'content': name,
+      'baidu' => Uri.https('api.map.baidu.com', '/direction', {
+        'destination': 'latlng:$lat,$lon|name:$name',
+        'mode': 'driving',
         'coord_type': 'gcj02',
         'output': 'html',
         'src': 'webapp.xingyue.app',

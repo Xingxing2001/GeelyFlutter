@@ -74,6 +74,18 @@ void main() {
     expect(RealFuel.gauge(const []), isNull);
   });
 
+  test('tank gauge excludes old samples across a long gap', () {
+    expect(
+      RealFuel.gauge([
+        {'odo': 1000, 'pct': 90},
+        {'odo': 1100, 'pct': 75},
+        {'odo': 1200, 'pct': 60},
+        {'odo': 1800, 'pct': 45},
+      ]),
+      isNull,
+    );
+  });
+
   test('trips are weighted by distance and cut at 500 km', () {
     final f = RealFuel.driven([
       {'distance': 300, 'fuelConsumption': 8},
