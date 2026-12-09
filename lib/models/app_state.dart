@@ -188,13 +188,9 @@ class AppState extends ChangeNotifier {
   String? _tripsVin, _tripsTriedVin, _colorTriedVin;
   DateTime? _tripsTried;
   RealFuel? get realFuel {
-    final samples = garage.data['fuelSamples'];
     final m = status['additionalMaintenanceStatus'];
     return RealFuel.of(
       fuelLogs: garage.records('fuelLogs', vin),
-      samples: samples is Map && samples[vin] is List
-          ? samples[vin] as List
-          : const [],
       trips: _tripsVin == vin ? recentTrips : const [],
       odometer: double.tryParse('${m is Map ? m['odometer'] : null}'),
       unlogged: [
@@ -258,18 +254,22 @@ class AppState extends ChangeNotifier {
         _colorTriedVin == vin) {
       return;
     }
-    _colorTriedVin = vin;
+    final carVin = vin;
+    _colorTriedVin = carVin;
     try {
       final name = '${(await client.vehicleDetails(car))['colorName'] ?? ''}'
           .trim();
       if (!_valid(epoch) || name.isEmpty) return;
       garage.data['carColors'] = {
         if (garage.data['carColors'] is Map) ...garage.data['carColors'] as Map,
-        '${car['vin']}': name,
+        carVin: name,
       };
       await garage.save();
+      if (_valid(epoch) && vin == carVin) notifyListeners();
     } catch (e) {
-      if (_valid(epoch)) handleError(e);
+      if (!_valid(epoch)) return;
+      if (_colorTriedVin == carVin) _colorTriedVin = null;
+      handleError(e);
     }
   }
 

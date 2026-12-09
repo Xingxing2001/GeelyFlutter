@@ -8,7 +8,6 @@ import 'climate_page.dart';
 import 'seat_page.dart';
 import 'vehicle_pages.dart';
 import 'record_pages.dart';
-import '../models/real_fuel.dart';
 
 /// Where the fuel figure comes from.
 void showFuelSheet(
@@ -54,8 +53,6 @@ void showFuelSheet(
               const SizedBox(height: 10),
               Text(switch (f?.source) {
                 '加油实测' => '按两次加满之间实际加了多少升、开了多少公里计算，最准。',
-                '油箱实测' =>
-                  '按油表下降和里程计算，油箱以 ${RealFuel.tankLitres.round()} 升估算。记录两次加满后会更准。',
                 '行程统计' => '暂按每次行程的油耗加权，数据来自车辆，可能偏乐观。记录两次加满后，会换成实际加油量计算。',
                 _ => '记录两次加满后，按实际加油量计算，最准。',
               }, style: type(13, color: mutedOf(c)).copyWith(height: 1.5)),

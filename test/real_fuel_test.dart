@@ -6,11 +6,6 @@ import 'package:xingyue_app/ui/settings_pages.dart';
 import 'package:xingyue_app/ui/vehicle_status.dart';
 import 'app_test.dart' show TestClient;
 
-Map<String, dynamic> report(num odo, num pct) => {
-  'additionalMaintenanceStatus': {'odometer': '$odo'},
-  'runningStatus': {'fuelLevelPct': '$pct'},
-};
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   Map<String, dynamic> fill(num odo, num l, String t) => {
@@ -45,45 +40,6 @@ void main() {
     expect(RealFuel.pumped(two, 1850)!.lPer100, 5);
     expect(RealFuel.pumped(two, 1850, [1400]), isNull);
     expect(RealFuel.pumped(two, 1900, [1880])!.lPer100, 5);
-    expect(
-      RealFuel.gauge([
-        {'odo': 1000, 'pct': 60},
-        {'odo': 1400, 'pct': 50},
-      ]),
-      isNull,
-    );
-  });
-
-  test('tank gauge skips refuels and looks back 500 km only', () {
-    final data = <String, dynamic>{};
-    void see(num odo, num pct) => RealFuel.observe(data, 'V', report(odo, pct));
-    see(1000, 90);
-    see(1001, 90); // parked noise
-    for (var i = 1; i <= 3; i++) {
-      see(1000 + i * 100, 90 - i * 25); // thirsty, but long ago
-    }
-    see(1350, 95); // refuelled on the way
-    for (var i = 1; i <= 5; i++) {
-      see(1350 + i * 100, 95 - i * 16);
-    }
-    see(1800, 5); // odometer going backwards is ignored
-    see(1900, 255); // invalid level
-    final f = RealFuel.gauge(data['fuelSamples']['V'] as List)!;
-    expect(f.km, 500);
-    expect(f.lPer100, closeTo(16 / 100 * 55, .001));
-    expect(RealFuel.gauge(const []), isNull);
-  });
-
-  test('tank gauge excludes old samples across a long gap', () {
-    expect(
-      RealFuel.gauge([
-        {'odo': 1000, 'pct': 90},
-        {'odo': 1100, 'pct': 75},
-        {'odo': 1200, 'pct': 60},
-        {'odo': 1800, 'pct': 45},
-      ]),
-      isNull,
-    );
   });
 
   test('trips are weighted by distance and cut at 500 km', () {
@@ -103,12 +59,8 @@ void main() {
     final trips = [
       {'distance': 500, 'fuelConsumption': 6},
     ];
-    RealFuel? of(List<Map<String, dynamic>> logs) => RealFuel.of(
-      fuelLogs: logs,
-      samples: const [],
-      trips: trips,
-      odometer: 1600,
-    );
+    RealFuel? of(List<Map<String, dynamic>> logs) =>
+        RealFuel.of(fuelLogs: logs, trips: trips, odometer: 1600);
     expect(of([])!.source, '行程统计');
     expect(
       of([fill(1000, 40, '2026-11-01'), fill(1520, 50, '2026-12-01')])!.source,

@@ -6,7 +6,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../api/geely_client.dart';
 import 'geo.dart';
 import 'fuel_ledger.dart';
-import 'real_fuel.dart';
 
 class GarageStore extends ChangeNotifier {
   final FlutterSecureStorage storage;
@@ -103,7 +102,6 @@ class GarageStore extends ChangeNotifier {
       'savedAt': DateTime.now().toIso8601String(),
     };
     FuelLedger.observe(data, '${car["vin"]}', status);
-    RealFuel.observe(data, '${car["vin"]}', status);
     if (generation != _generation) return;
     await evaluateMaintenance('${car['vin']}', status);
     if (generation != _generation) return;
