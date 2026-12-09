@@ -46,13 +46,18 @@ Color? paintFor(dynamic name) {
 /// What the car should look like. Unknown reports are drawn as closed and off.
 class CarLook {
   final Color? paint;
-  final bool lights, hood, trunk;
+
+  /// Unlocked cars greet with a soft glow of the lamps.
+  final bool lights, hood, trunk, unlocked, frontDoor, rearDoor;
   final double frontWindow, rearWindow;
   const CarLook({
     this.paint,
     this.lights = false,
     this.hood = false,
     this.trunk = false,
+    this.unlocked = false,
+    this.frontDoor = false,
+    this.rearDoor = false,
     this.frontWindow = 0,
     this.rearWindow = 0,
   });
@@ -73,41 +78,73 @@ class CarLook {
     }
 
     return CarLook(
-      paint: paintFor(state.selected?['colorName']),
+      paint: paintFor(state.colorName),
       lights: on('runningStatus', 'loBeam') || on('runningStatus', 'hiBeam'),
       hood: on('drivingSafetyStatus', 'engineHoodOpenStatus'),
       trunk: on('drivingSafetyStatus', 'trunkOpenStatus'),
+      unlocked: state.locked == false,
+      frontDoor: on('drivingSafetyStatus', 'doorOpenStatusDriver'),
+      rearDoor: on('drivingSafetyStatus', 'doorOpenStatusDriverRear'),
       frontWindow: window('winPosDriver'),
       rearWindow: window('winPosDriverRear'),
     );
   }
 
+  /// The real state, in the paint the owner chose.
   static CarLook of(AppState state) {
     final real = actual(state), view = state.carAppearance;
-    final current = view['reportAt'] == state.carReportKey;
-    bool flag(String key, bool fallback) =>
-        current && view[key] is bool ? view[key] as bool : fallback;
-    double window(String key, double fallback) {
-      final v = view[key];
-      return current && v is num && v.isFinite && v >= 0 && v <= 1
-          ? v.toDouble()
-          : fallback;
-    }
-
+    if (!view.containsKey('paint')) return real;
     final paint = view['paint'];
     return CarLook(
-      paint: view.containsKey('paint')
-          ? (paint is int && paint >= 0 && paint <= 0xffffffff
-                ? Color(paint)
-                : null)
-          : real.paint,
-      lights: flag('lights', real.lights),
-      hood: flag('hood', real.hood),
-      trunk: flag('trunk', real.trunk),
-      frontWindow: window('frontWindow', real.frontWindow),
-      rearWindow: window('rearWindow', real.rearWindow),
+      paint: paint is int && paint >= 0 && paint <= 0xffffffff
+          ? Color(paint)
+          : null,
+      lights: real.lights,
+      hood: real.hood,
+      trunk: real.trunk,
+      unlocked: real.unlocked,
+      frontDoor: real.frontDoor,
+      rearDoor: real.rearDoor,
+      frontWindow: real.frontWindow,
+      rearWindow: real.rearWindow,
     );
   }
+}
+
+/// Things the car reports as left open, in plain words.
+List<String> openParts(AppState state) {
+  dynamic read(String group, String key) {
+    final g = state.status[group];
+    return g is Map ? g[key] : null;
+  }
+
+  bool on(String key) => [
+    '1',
+    'true',
+  ].contains('${read('drivingSafetyStatus', key)}'.toLowerCase());
+  bool window(String key) {
+    final v = double.tryParse('${read('climateStatus', key)}');
+    return v != null && v.isFinite && v > 0 && v <= 100;
+  }
+
+  return [
+    if (on('engineHoodOpenStatus')) '引擎盖',
+    if (on('trunkOpenStatus')) '后备厢',
+    if ([
+      'doorOpenStatusDriver',
+      'doorOpenStatusPassenger',
+      'doorOpenStatusDriverRear',
+      'doorOpenStatusPassengerRear',
+    ].any(on))
+      '车门',
+    if ([
+      'winPosDriver',
+      'winPosPassenger',
+      'winPosDriverRear',
+      'winPosPassengerRear',
+    ].any(window))
+      '车窗',
+  ];
 }
 
 /// Bumped when the vehicle confirms a flash command, so the picture flashes too.
@@ -127,7 +164,7 @@ class CarView extends ImplicitlyAnimatedWidget {
 }
 
 class _CarViewState extends AnimatedWidgetBaseState<CarView> {
-  Tween<double>? _lights, _hood, _trunk, _front, _rear;
+  Tween<double>? _lights, _hood, _trunk, _front, _rear, _doorF, _doorR;
   ColorTween? _paint;
   @override
   void forEachTween(TweenVisitor<dynamic> visitor) {
@@ -135,9 +172,18 @@ class _CarViewState extends AnimatedWidgetBaseState<CarView> {
     Tween<double>? go(Tween<double>? tween, double to) =>
         visitor(tween, to, t) as Tween<double>?;
     final l = widget.look;
-    _lights = go(_lights, l.lights ? 1 : 0);
+    _lights = go(
+      _lights,
+      l.lights
+          ? 1
+          : l.unlocked
+          ? .5
+          : 0,
+    );
     _hood = go(_hood, l.hood ? 1 : 0);
     _trunk = go(_trunk, l.trunk ? 1 : 0);
+    _doorF = go(_doorF, l.frontDoor ? 1 : 0);
+    _doorR = go(_doorR, l.rearDoor ? 1 : 0);
     _front = go(_front, l.frontWindow);
     _rear = go(_rear, l.rearWindow);
     _paint =
@@ -171,6 +217,20 @@ class _CarViewState extends AnimatedWidgetBaseState<CarView> {
         child: _layer('glass'),
       ),
     );
+    final skin = [
+      _layer('cabin'),
+      glass(_frontWindow, v(_front)),
+      glass(_rearWindow, v(_rear)),
+      _layer('body'),
+      if (paint.a > .01)
+        Opacity(
+          opacity: paint.a,
+          child: ColorFiltered(
+            colorFilter: paintFilter(body),
+            child: _layer('paint'),
+          ),
+        ),
+    ];
     return FittedBox(
       child: SizedBox(
         width: 720,
@@ -187,18 +247,30 @@ class _CarViewState extends AnimatedWidgetBaseState<CarView> {
               key: const ValueKey('ground'),
               child: _Headlights(v(_lights), ground: true),
             ),
-            _layer('cabin'),
-            glass(_frontWindow, v(_front)),
-            glass(_rearWindow, v(_rear)),
-            _layer('body'),
-            if (paint.a > .01)
-              Opacity(
-                opacity: paint.a,
-                child: ColorFiltered(
-                  colorFilter: paintFilter(body),
-                  child: _layer('paint'),
+            ...skin,
+            for (final (door, t) in [
+              (_CarDoor.rear, v(_doorR)),
+              (_CarDoor.front, v(_doorF)),
+            ])
+              if (t > .01) ...[
+                Positioned.fill(
+                  child: CustomPaint(painter: _DoorwayPainter(door, t)),
                 ),
-              ),
+                Transform(
+                  transform: door.matrix(t),
+                  child: ClipPath(
+                    clipper: _Shape(door.outline),
+                    child: SizedBox(
+                      width: 720,
+                      height: 342,
+                      child: Stack(children: skin),
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: CustomPaint(painter: _DoorEdgePainter(door, t)),
+                ),
+              ],
             if (v(_hood) > .01)
               Positioned.fill(
                 child: CustomPaint(painter: _HoodPainter(v(_hood), body)),
@@ -252,10 +324,138 @@ class _Shape extends CustomClipper<Path> {
   @override
   Path getClip(Size size) => shape();
   @override
-  bool shouldReclip(_Shape old) => false;
+  bool shouldReclip(_Shape old) => old.shape != shape;
 }
 
 Path _poly(List<Offset> p) => Path()..addPolygon(p, true);
+
+/// The two doors on the visible side. Hinged at the front, they swing towards
+/// the viewer, so the panel is stretched about its hinge.
+enum _CarDoor {
+  front(466, 541, 606, [
+    Offset(460, 114),
+    Offset(466, 92),
+    Offset(473, 72),
+    Offset(482, 59),
+    Offset(495, 56),
+    Offset(508, 58),
+    Offset(519, 90),
+    Offset(528, 121),
+    Offset(536, 134),
+    Offset(541, 160),
+    Offset(541, 192),
+    Offset(536, 238),
+    Offset(533, 253),
+    Offset(476, 259),
+    Offset(468, 240),
+    Offset(472, 190),
+    Offset(470, 160),
+    Offset(465, 136),
+  ]),
+  rear(532, 592, 622, [
+    Offset(528, 121),
+    Offset(520, 92),
+    Offset(511, 59),
+    Offset(530, 62),
+    Offset(550, 69),
+    Offset(560, 96),
+    Offset(567, 122),
+    Offset(578, 127),
+    Offset(583, 152),
+    Offset(581, 180),
+    Offset(578, 206),
+    Offset(574, 230),
+    Offset(537, 249),
+    Offset(541, 192),
+    Offset(541, 160),
+    Offset(536, 134),
+  ]);
+
+  final double hinge, edge, swung;
+  final List<Offset> points;
+  const _CarDoor(this.hinge, this.edge, this.swung, this.points);
+
+  Path outline() => Path()..addPolygon(points, true);
+  static const top = 56.0, bottom = 258.0;
+  double edgeX(double t) => edge + (swung - edge) * t;
+  double edgeTop(double t) => top - 7 * t;
+  double edgeBottom(double t) => bottom + 19 * t;
+
+  /// Projective map of the closed panel onto the opened one.
+  Matrix4 matrix(double t) {
+    // Edge height grows as it nears the camera; the hinge stays put.
+    final k = (bottom - top) / (edgeBottom(t) - edgeTop(t));
+    final w = edge - hinge, x1 = edgeX(t);
+    // In hinge-relative coordinates: x' = a x / (1 + g x), y' = (y + c x) / (1 + g x)
+    final g = (k - 1) / w;
+    final a = (x1 - hinge) * k / w;
+    final c = (edgeTop(t) - top) * k / w;
+    final m = Matrix4.identity()
+      ..setEntry(0, 0, a)
+      ..setEntry(1, 0, c)
+      ..setEntry(3, 0, g);
+    return Matrix4.translationValues(hinge, top, 0)
+      ..multiply(m)
+      ..multiply(Matrix4.translationValues(-hinge, -top, 0));
+  }
+
+  Offset map(Offset p, double t) => MatrixUtils.transformPoint(matrix(t), p);
+}
+
+/// Dark opening behind a door, and the shadow the door throws.
+class _DoorwayPainter extends CustomPainter {
+  final _CarDoor door;
+  final double t;
+  _DoorwayPainter(this.door, this.t);
+  @override
+  void paint(Canvas c, Size s) {
+    c.drawPath(
+      door.outline(),
+      Paint()..color = const Color(0xff0c0d10).withValues(alpha: t),
+    );
+    c.drawPath(
+      Path()..addPolygon([
+        for (final p in door.points) door.map(p, t) + Offset(16 * t, 6 * t),
+      ], true),
+      Paint()
+        ..color = Colors.black.withValues(alpha: .75 * t)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DoorwayPainter o) => o.t != t || o.door != door;
+}
+
+/// Thickness of the door along its free edge.
+class _DoorEdgePainter extends CustomPainter {
+  final _CarDoor door;
+  final double t;
+  _DoorEdgePainter(this.door, this.t);
+  @override
+  void paint(Canvas c, Size s) {
+    final line = [
+      for (final p
+          in door == _CarDoor.front
+              ? door.points.sublist(6, 13)
+              : door.points.sublist(4, 12))
+        door.map(p, t),
+    ];
+    c.drawPath(
+      Path()..addPolygon([
+        ...line,
+        for (final p in line.reversed) p + Offset(10 * t, 2 * t),
+      ], true),
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0xffd6d9de), Color(0xff5b5f67), Color(0xff1b1d21)],
+        ).createShader(Rect.fromPoints(line.first, line.last).inflate(8)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DoorEdgePainter o) => o.t != t || o.door != door;
+}
 
 class _HoodPainter extends CustomPainter {
   final double t;
@@ -666,7 +866,7 @@ class FloorPainter extends CustomPainter {
     }
 
     if (dark) {
-      pool(1.1, 1, const Color(0xff4a4e5f));
+      pool(1.1, 1, const Color(0xff3c404d));
       pool(.75, .6, const Color(0x40a9b4d0));
     } else {
       pool(1.1, 1, Colors.white);

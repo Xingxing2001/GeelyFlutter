@@ -124,7 +124,8 @@ void main() {
       final state = await setup(
         tester,
         MockClient((r) async {
-          if (r.method == 'POST') {
+          if (r.method == 'POST' &&
+              r.url.path.endsWith('/remoteControl/control')) {
             posts++;
             return http.Response(
               '{"code":"0","data":{"sessionId":"test"}}',

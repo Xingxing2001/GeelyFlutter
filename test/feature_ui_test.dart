@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xingyue_app/models/app_state.dart';
 import 'package:xingyue_app/ui/control_pages.dart';
 import 'package:xingyue_app/ui/profile_page.dart';
-import 'package:xingyue_app/ui/car_studio_page.dart';
+import 'package:xingyue_app/ui/car_color_page.dart';
 import 'package:xingyue_app/ui/climate_page.dart';
 import 'package:xingyue_app/ui/seat_page.dart';
 import 'package:xingyue_app/ui/record_pages.dart';
@@ -37,7 +37,7 @@ void main() {
             ControlsPage(state: s),
             ClimatePage(state: s),
             SeatPage(state: s),
-            CarStudioPage(state: s),
+            CarColorPage(state: s),
             WindowsPage(state: s),
             FindCarPage(state: s),
             HealthPage(state: s),

@@ -30,7 +30,7 @@ class XingyueApp extends StatelessWidget {
     builder: (context, _) => MaterialApp(
       key: ValueKey('auth:${state.authGeneration}'),
       navigatorKey: stateNavigator(state),
-      title: '星越',
+      title: 'Geely Relay',
       builder: (context, child) => AppearanceScope(
         store: state.appearance,
         child: AuthNoticeHost(state: state, child: child!),
@@ -46,9 +46,7 @@ class XingyueApp extends StatelessWidget {
         listenable: state,
         builder: (context, _) {
           if (state.starting) {
-            return const Scaffold(
-              body: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-            );
+            return const Scaffold(body: Center(child: BrandLogo(width: 190)));
           }
           return state.loggedIn
               ? AppShell(state: state)
@@ -146,10 +144,21 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) checkFuelReminder();
     });
-    warm = Timer(
-      const Duration(seconds: 2),
-      () => warmUpMap(widget.state.amap),
-    );
+    warm = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      warmUpMap(widget.state.amap);
+      // Large pictures are ready before their page opens.
+      final day = Theme.of(context).brightness == Brightness.light
+          ? '_day'
+          : '';
+      for (final (n, w) in [('cockpit$day', 1440), ('seat$day', 690)]) {
+        precacheImage(
+          ResizeImage(AssetImage('assets/images/cabin/$n.webp'), width: w),
+          context,
+          onError: (_, _) {},
+        );
+      }
+    });
     polling = Timer.periodic(const Duration(seconds: 30), (_) {
       if (resumed && widget.state.loggedIn) {
         widget.state.reload();
@@ -223,6 +232,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: Material(
         color: Theme.of(context).scaffoldBackgroundColor,
+        shape: Border(
+          top: BorderSide(
+            width: .6,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+        ),
         child: SafeArea(
           top: false,
           child: SizedBox(
@@ -233,7 +248,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                   'map',
                   'trip',
                   'home',
-                  'more',
+                  'wheel',
                   'user',
                 ].asMap().entries)
                   Expanded(
@@ -274,7 +289,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
                                       ).colorScheme.onSurfaceVariant,
                               ),
                             ),
-                            const SizedBox(height: 5),
+                            const SizedBox(height: 6),
                             Text(
                               ['地图', '行程', '爱车', '用车', '我的'][entry.key],
                               style: type(

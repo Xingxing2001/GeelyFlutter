@@ -5,9 +5,11 @@ import '../api/geely_client.dart';
 import '../models/app_state.dart';
 import '../models/geo.dart';
 import 'amap_view.dart';
+import 'car_view.dart';
 import 'components.dart';
 import 'design.dart';
 import 'fence_pages.dart';
+import 'nav_apps.dart';
 
 class MapPage extends StatefulWidget {
   final AppState state;
@@ -23,7 +25,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   Timer? timer;
   List<Json> results = [];
   int generation = 0;
-  bool searching = false, satellite = false, routing = false;
+  bool searching = false, satellite = false, traffic = false, routing = false;
   GeoPoint? destination;
   String? placeName;
   Json? route;
@@ -142,27 +144,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
       toast(context, '车辆暂无有效位置');
       return;
     }
-    final type = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SheetHeader('选择导航应用'),
-            for (final e in {'amap': '高德地图', 'baidu': '百度地图'}.entries)
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 22),
-                leading: const IconBadge(Icons.navigation_outlined),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                title: Text(e.value),
-                onTap: () => Navigator.pop(c, e.key),
-              ),
-            const SizedBox(height: 14),
-          ],
-        ),
-      ),
-    );
+    final type = await chooseNavApp(context);
     if (type == null) {
       return;
     }
@@ -186,7 +168,16 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     builder: (c) => Stack(
       children: [
         Positioned.fill(
-          child: AmapView(key: map, service: state.amap, point: state.point),
+          child: AmapView(
+            key: map,
+            service: state.amap,
+            point: state.point,
+            // Toggles pressed before the map was ready, or before a retry.
+            onReady: (_) {
+              if (satellite) map.currentState?.command('satellite', true);
+              if (traffic) map.currentState?.command('showTraffic', true);
+            },
+          ),
         ),
         SafeArea(
           bottom: false,
@@ -359,6 +350,11 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
             map.currentState?.command('satellite', satellite);
           }, on: satellite),
           line(),
+          _mapButton('实时路况', Icons.traffic_outlined, () {
+            setState(() => traffic = !traffic);
+            map.currentState?.command('showTraffic', traffic);
+          }, on: traffic),
+          line(),
           _mapButton(
             '电子围栏',
             Icons.radar_rounded,
@@ -402,12 +398,14 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
               onTap: () => pushPage(c, LocationDetailPage(state: state)),
               child: Row(
                 children: [
-                  IconBadge(
-                    placeName == null
-                        ? Icons.directions_car_rounded
-                        : Icons.place_rounded,
-                    size: 46,
-                  ),
+                  if (placeName == null)
+                    SizedBox(
+                      width: 84,
+                      height: 46,
+                      child: CarView(CarLook.of(state)),
+                    )
+                  else
+                    const IconBadge(Icons.place_rounded, size: 46),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(

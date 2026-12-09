@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
+/// Technical Latin letters and figures; Chinese comes from the system font.
+const appFont = 'Barlow';
+
 abstract final class AppColors {
   static const primary = Color(0xff006ce8);
   static const danger = Color(0xffd03642);
@@ -23,7 +26,107 @@ TextStyle type(
   double size, {
   Color? color,
   FontWeight weight = FontWeight.w400,
-}) => TextStyle(fontSize: size, color: color, fontWeight: weight, height: 1.2);
+}) => TextStyle(
+  fontSize: size > 12 ? size * .92 : size,
+  color: color,
+  fontWeight: weight == FontWeight.w700 ? FontWeight.w600 : weight,
+  height: 1.2,
+  // Large figures are set tighter; digits keep their width as they change.
+  letterSpacing: size >= 34
+      ? -1
+      : size >= 20
+      ? -.3
+      : null,
+  fontFeatures: const [FontFeature.tabularFigures()],
+);
+
+/// The one card material: a top-lit plane with a hairline edge.
+BoxDecoration premiumSurface(
+  BuildContext context, {
+  double radius = 22,
+  Color? accent,
+}) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  final base = Theme.of(context).colorScheme.surfaceContainerLow;
+  final lit = accent == null
+      ? base
+      : Color.alphaBlend(accent.withValues(alpha: dark ? .16 : .14), base);
+  return BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    gradient: LinearGradient(
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      colors: [
+        Color.alphaBlend(Colors.white.withValues(alpha: dark ? .035 : 1), lit),
+        lit,
+      ],
+    ).withAccent(accent != null && !dark ? lit : null),
+    border: Border.all(
+      color:
+          accent?.withValues(alpha: .75) ??
+          (dark
+              ? Colors.white.withValues(alpha: .065)
+              : Colors.black.withValues(alpha: .045)),
+    ),
+    boxShadow: dark
+        ? null
+        : [
+            BoxShadow(
+              color: const Color(0xff1b2433).withValues(alpha: .05),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+  );
+}
+
+extension on LinearGradient {
+  LinearGradient withAccent(Color? flat) => flat == null
+      ? this
+      : LinearGradient(begin: begin, end: end, colors: [flat, flat]);
+}
+
+/// Cards settle slightly under the finger.
+class PressScale extends StatefulWidget {
+  final Widget child;
+  final bool enabled;
+  const PressScale({super.key, required this.child, this.enabled = true});
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  bool down = false;
+  void set(bool v) {
+    if (mounted && down != v) setState(() => down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: widget.enabled ? (_) => set(true) : null,
+    onPointerUp: (_) => set(false),
+    onPointerCancel: (_) => set(false),
+    child: AnimatedScale(
+      scale: down && !MediaQuery.disableAnimationsOf(context) ? .965 : 1,
+      duration: const Duration(milliseconds: 130),
+      curve: Curves.easeOut,
+      child: widget.child,
+    ),
+  );
+}
+
+/// The app's mark.
+class BrandLogo extends StatelessWidget {
+  final double width;
+  const BrandLogo({super.key, required this.width});
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/logo.png',
+    width: width,
+    semanticLabel: 'Geely Relay',
+    filterQuality: FilterQuality.medium,
+  );
+}
 
 class LineIcon extends StatelessWidget {
   final String name;
@@ -146,6 +249,13 @@ class _LinePainter extends CustomPainter {
         );
         line(6, 15, 26, 15);
         line(19, 20, 24, 20);
+      case 'wheel':
+        canvas.drawCircle(const Offset(16, 16), 11.5, p);
+        canvas.drawCircle(const Offset(16, 17), 3.2, p);
+        if (filled) canvas.drawCircle(const Offset(16, 17), 3.2, tint);
+        line(5, 14.5, 12.8, 16.4);
+        line(27, 14.5, 19.2, 16.4);
+        line(16, 20.2, 16, 27.4);
       case 'seat':
         canvas.drawPath(
           Path()
@@ -331,10 +441,7 @@ class Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: padding,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(radius),
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-    ),
+    decoration: premiumSurface(context, radius: radius),
     child: child,
   );
 }
@@ -348,21 +455,24 @@ class SoftCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(14),
   });
   @override
-  Widget build(BuildContext context) => Material(
-    color: Theme.of(context).colorScheme.surfaceContainerLow,
-    borderRadius: BorderRadius.circular(20),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(padding: padding, child: child),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: premiumSurface(context),
+    child: Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(padding: padding, child: child),
+    ),
   );
 }
 
 ThemeData appTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final bg = dark ? const Color(0xff191a22) : const Color(0xfff5f6f8);
-  final surface = dark ? const Color(0xff262834) : Colors.white;
-  final sheet = dark ? const Color(0xff1f2029) : const Color(0xfff5f6f8);
-  final ink = dark ? const Color(0xffeff0f4) : const Color(0xff20232b);
-  final muted = dark ? const Color(0xffa0a3af) : const Color(0xff6d727e);
+  final bg = dark ? const Color(0xff0e0f13) : const Color(0xfff5f6f8);
+  final surface = dark ? const Color(0xff181a20) : Colors.white;
+  final sheet = dark ? const Color(0xff131419) : const Color(0xfff5f6f8);
+  final ink = dark ? const Color(0xfff3f4f6) : const Color(0xff20232b);
+  final muted = dark ? const Color(0xff9a9fab) : const Color(0xff6d727e);
   final scheme =
       ColorScheme.fromSeed(
         seedColor: AppColors.primary,
@@ -377,10 +487,10 @@ ThemeData appTheme(Brightness brightness) {
         surfaceContainerLow: surface,
         surfaceContainer: surface,
         surfaceContainerHigh: dark
-            ? const Color(0xff333644)
+            ? const Color(0xff262932)
             : const Color(0xffe8ebf0),
         outlineVariant: dark
-            ? const Color(0xff393c49)
+            ? const Color(0xff2b2e37)
             : const Color(0xffdfe2e8),
       );
   final selectedFill = WidgetStateProperty.resolveWith<Color?>(
@@ -391,12 +501,19 @@ ThemeData appTheme(Brightness brightness) {
     brightness: brightness,
     scaffoldBackgroundColor: bg,
     colorScheme: scheme,
-    fontFamily: 'sans-serif',
-    textTheme: ThemeData(
-      brightness: brightness,
-    ).textTheme.apply(bodyColor: ink, displayColor: ink),
+    fontFamily: appFont,
+    fontFamilyFallback: const ['sans-serif'],
+    textTheme: ThemeData(brightness: brightness).textTheme.apply(
+      bodyColor: ink,
+      displayColor: ink,
+      fontFamily: appFont,
+      fontFamilyFallback: const ['sans-serif'],
+    ),
     iconTheme: IconThemeData(color: muted),
     appBarTheme: AppBarTheme(
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      titleSpacing: 4,
       backgroundColor: bg,
       foregroundColor: ink,
       surfaceTintColor: Colors.transparent,
@@ -422,12 +539,14 @@ ThemeData appTheme(Brightness brightness) {
     listTileTheme: ListTileThemeData(
       iconColor: ink,
       titleTextStyle: TextStyle(
-        fontFamily: 'sans-serif',
-        fontSize: 15,
+        fontFamily: appFont,
+        fontFamilyFallback: const ['sans-serif'],
+        fontSize: 14,
         color: ink,
       ),
       subtitleTextStyle: TextStyle(
-        fontFamily: 'sans-serif',
+        fontFamily: appFont,
+        fontFamilyFallback: const ['sans-serif'],
         fontSize: 12,
         height: 1.4,
         color: muted,
@@ -440,7 +559,7 @@ ThemeData appTheme(Brightness brightness) {
         (s) => s.contains(WidgetState.selected)
             ? AppColors.primary
             : dark
-            ? const Color(0xff4b4f5e)
+            ? const Color(0xff474b57)
             : const Color(0xff858b99),
       ),
     ),
@@ -458,9 +577,15 @@ ThemeData appTheme(Brightness brightness) {
       selectedColor: AppColors.primary,
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: TextStyle(fontFamily: 'sans-serif', fontSize: 13, color: ink),
+      labelStyle: TextStyle(
+        fontFamily: appFont,
+        fontFamilyFallback: const ['sans-serif'],
+        fontSize: 13,
+        color: ink,
+      ),
       secondaryLabelStyle: const TextStyle(
-        fontFamily: 'sans-serif',
+        fontFamily: appFont,
+        fontFamilyFallback: ['sans-serif'],
         fontSize: 13,
         color: Colors.white,
       ),
@@ -471,7 +596,7 @@ ThemeData appTheme(Brightness brightness) {
         foregroundColor: ink,
         side: BorderSide.none,
         minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: const StadiumBorder(),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -481,7 +606,11 @@ ThemeData appTheme(Brightness brightness) {
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       headerForegroundColor: ink,
-      weekdayStyle: TextStyle(fontFamily: 'sans-serif', color: muted),
+      weekdayStyle: TextStyle(
+        fontFamily: appFont,
+        fontFamilyFallback: const ['sans-serif'],
+        color: muted,
+      ),
       dayBackgroundColor: selectedFill,
       todayBackgroundColor: selectedFill,
       todayForegroundColor: WidgetStateProperty.resolveWith(
@@ -528,10 +657,16 @@ ThemeData appTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: ink,
+        foregroundColor: bg,
+        minimumSize: const Size.fromHeight(54),
+        textStyle: const TextStyle(
+          fontFamily: appFont,
+          fontFamilyFallback: ['sans-serif'],
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: const StadiumBorder(),
       ),
     ),
   );

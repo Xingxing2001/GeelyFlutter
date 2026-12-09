@@ -6,6 +6,7 @@ import 'car_view.dart';
 import 'components.dart';
 import 'design.dart';
 import 'health_diagram.dart';
+import 'vehicle_status.dart';
 
 class VehiclesPage extends StatelessWidget {
   final AppState state;
@@ -28,7 +29,14 @@ class VehiclesPage extends StatelessWidget {
                 child: SoftCard(
                   child: Column(
                     children: [
-                      Image.asset('assets/images/car.png', height: 145),
+                      SizedBox(
+                        height: 150,
+                        child: state.vin == car['vin']
+                            ? CarView(CarLook.of(state))
+                            : CarView(
+                                CarLook(paint: paintFor(car['colorName'])),
+                              ),
+                      ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
@@ -155,11 +163,6 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
     if (mounted && widget.state.loggedIn) await load();
   }
 
-  String reading(String group, String key, String suffix) {
-    final value = widget.state.value(group, key);
-    return value == '—' ? '—' : '$value $suffix';
-  }
-
   String field(String key) {
     final v = details[key] ?? widget.state.selected?[key];
     return v == null || '$v'.trim().isEmpty ? '—' : '$v';
@@ -187,7 +190,28 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
             children: [
-              SizedBox(height: 190, child: CarView(CarLook.of(state))),
+              SizedBox(
+                height: 200,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned(
+                      left: -20,
+                      right: -20,
+                      bottom: -6,
+                      height: 92,
+                      child: CustomPaint(
+                        painter: FloorPainter(
+                          dark: Theme.of(c).brightness == Brightness.dark,
+                        ),
+                      ),
+                    ),
+                    CarView(CarLook.of(state)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
               Center(
                 child: Text(
                   field('seriesName') == '—'
@@ -201,23 +225,12 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                 child: Text(state.plate, style: type(14, color: mutedOf(c))),
               ),
               const SizedBox(height: 24),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 10),
-                        child: ChoiceChip(
-                          label: Text(['车辆资料', '车辆状态', '轮胎', '动力与电池'][i]),
-                          selected: section == i,
-                          onSelected: (_) => setState(() => section = i),
-                        ),
-                      ),
-                  ],
-                ),
+              Segmented<int>(
+                options: const {0: '车辆资料', 1: '车辆状态', 2: '轮胎', 3: '动力'},
+                value: section,
+                onChanged: (v) => setState(() => section = v),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               if (section == 0) ...[
                 SoftCard(
                   child: Column(
@@ -319,103 +332,91 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                   child: const Text('设为默认车辆'),
                 ),
               ],
-              if (section == 1)
-                SoftCard(
-                  child: Column(
-                    children: [
-                      InfoRow(
-                        '总里程',
-                        reading(
-                          'additionalMaintenanceStatus',
-                          'odometer',
-                          'km',
-                        ),
-                        icon: Icons.speed_outlined,
-                      ),
-                      InfoRow(
-                        '平均油耗',
-                        reading(
-                          'runningStatus',
-                          'aveFuelConsumption',
-                          'L/100km',
-                        ),
-                        icon: Icons.local_gas_station_outlined,
-                      ),
-                      InfoRow(
-                        '剩余油量',
-                        reading('runningStatus', 'fuelLevelPct', '%'),
-                      ),
-                      InfoRow(
-                        '续航里程',
-                        reading('basic', 'distanceToEmpty', 'km'),
-                      ),
-                      InfoRow(
-                        '车内温度',
-                        reading('climateStatus', 'interiorTemp', '°C'),
-                      ),
-                      InfoRow(
-                        '车锁',
-                        state.locked == null
-                            ? '—'
-                            : state.locked!
-                            ? '已锁定'
-                            : '已解锁',
-                        icon: Icons.lock_outline,
-                      ),
-                      InfoRow('车辆上报', state.updateTime),
-                    ],
+              if (section == 1) ...[
+                VehicleStatusCard(state: state),
+                const SizedBox(height: 10),
+                ReadingGrid([
+                  Reading(
+                    Icons.speed_outlined,
+                    '总里程',
+                    state.value('additionalMaintenanceStatus', 'odometer'),
+                    'km',
                   ),
-                ),
+                  Reading(
+                    Icons.local_gas_station_outlined,
+                    '平均油耗',
+                    state.value('runningStatus', 'aveFuelConsumption'),
+                    'L/100km',
+                  ),
+                  Reading(
+                    Icons.water_drop_outlined,
+                    '剩余油量',
+                    state.value('runningStatus', 'fuelLevelPct'),
+                    '%',
+                  ),
+                  Reading(
+                    Icons.route_outlined,
+                    '续航里程',
+                    state.value('basic', 'distanceToEmpty'),
+                    'km',
+                  ),
+                  Reading(
+                    Icons.thermostat_outlined,
+                    '车内温度',
+                    state.value('climateStatus', 'interiorTemp'),
+                    '°C',
+                  ),
+                ]),
+              ],
               if (section == 2)
-                SoftCard(
-                  child: Column(
-                    children: [
-                      for (final e in tirePositions.entries) ...[
-                        InfoRow(
-                          '${e.value}胎压',
-                          '${tirePressure(state, e.key)} bar',
-                          icon: Icons.tire_repair_outlined,
-                        ),
-                        InfoRow('轮胎温度', '${tireTemperature(state, e.key)} °C'),
-                      ],
-                    ],
-                  ),
-                ),
+                ReadingGrid([
+                  for (final e in tirePositions.entries)
+                    Reading(
+                      Icons.tire_repair_outlined,
+                      '${e.value} · ${tireTemperature(state, e.key)}°C',
+                      tirePressure(state, e.key),
+                      'bar',
+                      tireWarning(state, e.key),
+                    ),
+                ]),
               if (section == 3)
-                SoftCard(
-                  child: Column(
-                    children: [
-                      InfoRow(
-                        '冷却液温度',
-                        reading(
-                          'runningStatus',
-                          'engineCoolantTemperature',
-                          '°C',
-                        ),
-                        icon: Icons.thermostat_outlined,
-                      ),
-                      InfoRow(
-                        '蓄电池电压',
-                        reading('additionalMaintenanceStatus', 'voltage', 'V'),
-                        icon: Icons.battery_std_outlined,
-                      ),
-                      InfoRow(
-                        '距保养里程',
-                        reading(
-                          'additionalMaintenanceStatus',
-                          'distanceToService',
-                          'km',
-                        ),
-                      ),
-                      InfoRow(
-                        '距保养天数',
-                        reading(
-                          'additionalMaintenanceStatus',
-                          'daysToService',
-                          '天',
-                        ),
-                      ),
-                    ],
+                ReadingGrid([
+                  Reading(
+                    Icons.thermostat_outlined,
+                    '冷却液温度',
+                    state.value('runningStatus', 'engineCoolantTemperature'),
+                    '°C',
+                  ),
+                  Reading(
+                    Icons.battery_charging_full_rounded,
+                    '蓄电池电压',
+                    state.value('additionalMaintenanceStatus', 'voltage'),
+                    'V',
+                  ),
+                  Reading(
+                    Icons.build_outlined,
+                    '距保养里程',
+                    state.value(
+                      'additionalMaintenanceStatus',
+                      'distanceToService',
+                    ),
+                    'km',
+                  ),
+                  Reading(
+                    Icons.event_outlined,
+                    '距保养天数',
+                    state.value('additionalMaintenanceStatus', 'daysToService'),
+                    '天',
+                  ),
+                ]),
+              if (section > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
+                  child: Center(
+                    child: Text(
+                      '车辆上报 ${state.updateTime}',
+                      style: type(12, color: mutedOf(c)),
+                    ),
                   ),
                 ),
             ],
@@ -430,83 +431,130 @@ class HealthPage extends StatelessWidget {
   final AppState state;
   const HealthPage({super.key, required this.state});
   @override
-  Widget build(BuildContext c) => AppPage(
-    title: '车辆健康',
-    actions: [
-      IconButton(
-        tooltip: '刷新车况',
-        onPressed: state.busy ? null : () => state.reload(renew: true),
-        icon: const Icon(Icons.refresh_rounded),
-      ),
-    ],
-    child: StateView(
-      state: state,
-      builder: (c) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 30),
-        children: [
-          Row(
-            children: [
-              Text('轮胎与底盘', style: type(23, weight: FontWeight.w500)),
-              const Spacer(),
-              Text(state.updateTime, style: type(10, color: mutedOf(c))),
-            ],
-          ),
-          const SizedBox(height: 12),
-          HealthDiagram(state: state),
-          const SizedBox(height: 16),
-          SoftCard(
-            child: Column(
-              children: [
-                InfoRow(
-                  '车门锁',
-                  state.locked == null
-                      ? '—'
-                      : state.locked!
-                      ? '已锁定'
-                      : '未锁定',
-                  icon: Icons.lock_outline,
-                ),
-                InfoRow(
-                  '车内温度',
-                  '${state.value('climateStatus', 'interiorTemp')} °C',
-                  icon: Icons.thermostat_outlined,
-                ),
-                InfoRow(
-                  '总里程',
-                  '${state.value('additionalMaintenanceStatus', 'odometer')} km',
-                  icon: Icons.speed_outlined,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          SoftCard(
-            child: Column(
-              children: [
-                InfoRow(
-                  '冷却液温度',
-                  '${state.value('runningStatus', 'engineCoolantTemperature')} °C',
-                  icon: Icons.water_drop_outlined,
-                ),
-                InfoRow(
-                  '蓄电池电压',
-                  '${state.value('additionalMaintenanceStatus', 'voltage')} V',
-                  icon: Icons.battery_std_outlined,
-                ),
-                InfoRow(
-                  '距保养里程',
-                  '${state.value('additionalMaintenanceStatus', 'distanceToService')} km',
-                  icon: Icons.build_outlined,
-                ),
-                InfoRow(
-                  '距保养天数',
-                  '${state.value('additionalMaintenanceStatus', 'daysToService')} 天',
-                ),
-              ],
-            ),
+  Widget build(BuildContext c) => StateView(
+    state: state,
+    builder: (c) {
+      final warn = tirePositions.keys.where((k) => tireWarning(state, k));
+      final status = vehicleStatus(state);
+      // Lights may be on for a reason; anything else was left open.
+      final open = status
+          .where((i) => i.tone == StatusTone.alert && i.label != '车灯')
+          .length;
+      final known =
+          tirePositions.keys.every((k) => tirePressure(state, k) != '—') &&
+          status.every((i) => i.tone != StatusTone.unknown);
+      String v(String g, String k) => state.value(g, k);
+      return AppPage(
+        title: '车辆健康',
+        actions: [
+          IconButton(
+            tooltip: '刷新车况',
+            onPressed: state.busy ? null : () => state.reload(renew: true),
+            icon: const Icon(Icons.refresh_rounded),
           ),
         ],
-      ),
-    ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
+          children: [
+            Text(
+              warn.isNotEmpty
+                  ? '${warn.length} 个轮胎需要检查'
+                  : open > 0
+                  ? '$open 项未关好'
+                  : known
+                  ? '未发现上报异常'
+                  : '部分数据待同步',
+              style: type(
+                24,
+                weight: FontWeight.w600,
+                color: warn.isNotEmpty
+                    ? Theme.of(c).colorScheme.error
+                    : open > 0
+                    ? (Theme.of(c).brightness == Brightness.dark
+                          ? const Color(0xffffb35c)
+                          : const Color(0xffb25e00))
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '车辆上报 ${state.updateTime}',
+              style: type(13, color: mutedOf(c)),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 210,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: -20,
+                    right: -20,
+                    bottom: -6,
+                    height: 96,
+                    child: CustomPaint(
+                      painter: FloorPainter(
+                        dark: Theme.of(c).brightness == Brightness.dark,
+                      ),
+                    ),
+                  ),
+                  OverflowBox(
+                    maxWidth: MediaQuery.sizeOf(c).width * 1.1,
+                    child: CarView(CarLook.of(state)),
+                  ),
+                ],
+              ),
+            ),
+            const SectionTitle('车辆状态'),
+            VehicleStatusCard(state: state),
+            const SectionTitle('轮胎'),
+            TyreGrid(state: state),
+            const SectionTitle('动力与电气'),
+            ReadingGrid([
+              Reading(
+                Icons.water_drop_outlined,
+                '冷却液温度',
+                v('runningStatus', 'engineCoolantTemperature'),
+                '°C',
+              ),
+              Reading(
+                Icons.battery_charging_full_rounded,
+                '蓄电池电压',
+                v('additionalMaintenanceStatus', 'voltage'),
+                'V',
+              ),
+              Reading(
+                Icons.speed_outlined,
+                '总里程',
+                v('additionalMaintenanceStatus', 'odometer'),
+                'km',
+              ),
+              Reading(
+                Icons.thermostat_outlined,
+                '车内温度',
+                v('climateStatus', 'interiorTemp'),
+                '°C',
+              ),
+            ]),
+            const SectionTitle('保养'),
+            ReadingGrid([
+              Reading(
+                Icons.build_outlined,
+                '距保养里程',
+                v('additionalMaintenanceStatus', 'distanceToService'),
+                'km',
+              ),
+              Reading(
+                Icons.event_outlined,
+                '距保养天数',
+                v('additionalMaintenanceStatus', 'daysToService'),
+                '天',
+              ),
+            ]),
+          ],
+        ),
+      );
+    },
   );
 }

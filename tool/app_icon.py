@@ -1,22 +1,78 @@
+"""Build every icon and launch image from the brand artwork.
+
+Usage: app_icon.py artwork.png  (square, logo on white)
+"""
+import json, sys
 from pathlib import Path
-from PIL import Image,ImageDraw
-import json,math
-root=Path(__file__).resolve().parents[1]
-im=Image.new('RGB',(1024,1024),(59,72,82));d=ImageDraw.Draw(im)
-for y in range(1024):
- t=y/1024;d.line((0,y,1024,y),fill=tuple(round(a+(b-a)*t) for a,b in zip((106,119,128),(49,62,72))))
-d.arc((188,150,836,798),155,385,fill=(129,223,208),width=26)
-d.line([(311,613),(363,476),(642,476),(704,613)],fill=(242,245,245),width=26,joint='curve')
-d.rounded_rectangle((276,597,748,743),radius=43,outline=(242,245,245),width=25)
-d.line((334,656,392,656),fill=(242,245,245),width=21)
-d.line((632,656,690,656),fill=(242,245,245),width=21)
-d.line((315,742,315,774),fill=(242,245,245),width=25)
-d.line((708,742,708,774),fill=(242,245,245),width=25)
-for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
- im.resize((size,size),Image.Resampling.LANCZOS).save(root/f'android/app/src/main/res/mipmap-{density}/ic_launcher.png')
-p=root/'ios/Runner/Assets.xcassets/AppIcon.appiconset'
-for item in json.loads((p/'Contents.json').read_text())['images']:
- if 'filename' not in item:continue
- size=round(float(item['size'].split('x')[0])*float(item['scale'].replace('x','')))
- im.resize((size,size),Image.Resampling.LANCZOS).save(p/item['filename'])
-im.save(root/'assets/images/app-icon.png')
+import cv2
+import numpy as np
+from PIL import Image
+
+root = Path(__file__).resolve().parents[1]
+src = np.array(Image.open(sys.argv[1]).convert('RGB'))
+# White that connects to the border, gaps between the panels included.
+white = (src.min(2) >= 247).astype('uint8')
+n, lab = cv2.connectedComponents(white, connectivity=4)
+bg = np.isin(lab, [lab[0, 0], lab[0, -1], lab[-1, 0], lab[-1, -1]]) & (white > 0)
+# Specks of artwork noise are background too.
+fg = (~bg).astype('uint8')
+n, lab, st, _ = cv2.connectedComponentsWithStats(fg)
+fg = np.isin(lab, [i for i in range(1, n) if st[i, 4] > 2000]).astype('uint8')
+# Bright highlights on panel edges read as white; close those nicks.
+disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, disc)
+fg = (cv2.GaussianBlur(fg.astype('f4'), (0, 0), 2) > .5).astype('uint8')
+inner = cv2.erode(fg, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+alpha = np.clip(cv2.GaussianBlur(inner.astype('f4'), (0, 0), 1.0), 0, 1)
+# Remove the white the artwork was blended with along the edge.
+a = np.maximum(alpha, .5)[..., None]
+near = np.clip((src - 255. * (1 - a)) / a, 0, 255).astype('uint8')
+ys, xs = np.where(fg)
+box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)
+logo = Image.fromarray(np.dstack([near, (alpha * 255).astype('uint8')]), 'RGBA').crop(box)
+
+
+square = Image.fromarray(src).convert('RGBA')
+
+
+def canvas(size, share, colour=None):
+    im = Image.new('RGBA', (size, size), colour or (255, 255, 255, 0))
+    w = round(size * share)
+    if colour == (255, 255, 255, 255):
+        # On white the untouched artwork is cleanest.
+        part = square.crop(box)
+    else:
+        part = logo
+    part = part.resize((w, round(w * logo.height / logo.width)), Image.LANCZOS)
+    im.alpha_composite(part, ((size - w) // 2, (size - part.height) // 2))
+    return im
+
+
+WHITE = (255, 255, 255, 255)
+res = root / 'android/app/src/main/res'
+
+
+def put(im, path, rgb=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    (im.convert('RGB') if rgb else im).save(path, optimize=True)
+
+
+for d, k in [('mdpi', 1), ('hdpi', 1.5), ('xhdpi', 2), ('xxhdpi', 3), ('xxxhdpi', 4)]:
+    put(canvas(round(48 * k), .84, WHITE), res / f'mipmap-{d}/ic_launcher.png')
+    # Adaptive: 108dp, artwork inside the 66dp safe circle.
+    put(canvas(round(108 * k), .56, WHITE), res / f'mipmap-{d}/ic_launcher_foreground.png')
+put(canvas(864, .58), res / 'drawable-xxhdpi/splash_icon.png')  # 288dp, 192dp circle
+w = 570
+put(logo.resize((w, round(w * logo.height / logo.width)), Image.LANCZOS), res / 'drawable-xxhdpi/launch_logo.png')
+put(logo.resize((720, round(720 * logo.height / logo.width)), Image.LANCZOS), root / 'assets/images/logo.png')
+put(canvas(512, .84, WHITE), root / 'assets/images/app-icon.png', True)
+ios = root / 'ios/Runner/Assets.xcassets'
+for item in json.loads((ios / 'AppIcon.appiconset/Contents.json').read_text())['images']:
+    if 'filename' in item:
+        size = round(float(item['size'].split('x')[0]) * float(item['scale'].rstrip('x')))
+        put(canvas(size, .84, WHITE), ios / 'AppIcon.appiconset' / item['filename'], True)
+for s in ('', '@2x', '@3x'):
+    w = 190 * int(s[1] if s else 1)
+    put(logo.resize((w, round(w * logo.height / logo.width)), Image.LANCZOS), ios / f'LaunchImage.imageset/LaunchImage{s}.png')
+for name, size, share in [('icons/Icon-192', 192, .84), ('icons/Icon-512', 512, .84), ('icons/Icon-maskable-192', 192, .66), ('icons/Icon-maskable-512', 512, .66), ('favicon', 32, .9)]:
+    put(canvas(size, share, WHITE), root / f'web/{name}.png')

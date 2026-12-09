@@ -32,208 +32,138 @@ bool tireWarning(AppState state, String wheel) => [
   'tyreTempWarning$wheel',
 ].any((k) => '${state.status['additionalMaintenanceStatus']?[k]}' == '1');
 
-class HealthDiagram extends StatelessWidget {
+class TyreGrid extends StatelessWidget {
   final AppState state;
-  const HealthDiagram({super.key, required this.state});
+  const TyreGrid({super.key, required this.state});
   @override
-  Widget build(BuildContext c) => LayoutBuilder(
-    builder: (c, box) => SizedBox(
-      height: 360,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: _ChassisPainter(Theme.of(c).colorScheme),
+  Widget build(BuildContext c) => Column(
+    children: [
+      for (final row in const [
+        ['Driver', 'Passenger'],
+        ['DriverRear', 'PassengerRear'],
+      ])
+        Padding(
+          padding: EdgeInsets.only(top: row.first == 'Driver' ? 0 : 10),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _tyre(c, row[0])),
+                const SizedBox(width: 10),
+                Expanded(child: _tyre(c, row[1])),
+              ],
             ),
           ),
-          for (final e in tirePositions.entries)
-            Positioned(
-              top: e.key.endsWith('Rear') ? 220 : 35,
-              left: e.key.startsWith('Driver') ? 0 : null,
-              right: e.key.startsWith('Passenger') ? 0 : null,
-              width: (box.maxWidth * .28).clamp(82, 108).toDouble(),
-              child: Semantics(
-                button: true,
-                label:
-                    '${e.value}胎压${tirePressure(state, e.key)}bar，温度${tireTemperature(state, e.key)}度',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () {
-                    final vin = state.vin, scope = state.garage.accountKey;
-                    showModalBottomSheet(
-                      context: c,
-                      showDragHandle: true,
-                      builder: (sheet) => StateView(
-                        state: state,
-                        builder: (sheet) => SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.all(22),
-                            child:
-                                state.vin != vin ||
-                                    state.garage.accountKey != scope ||
-                                    !state.loggedIn
-                                ? const EmptyView('车辆已变更', '请返回查看当前车辆')
-                                : Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        e.value,
-                                        style: type(
-                                          21,
-                                          weight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      InfoRow(
-                                        '胎压',
-                                        '${tirePressure(state, e.key)} bar',
-                                      ),
-                                      InfoRow(
-                                        '轮胎温度',
-                                        '${tireTemperature(state, e.key)} °C',
-                                      ),
-                                      InfoRow(
-                                        '车辆告警',
-                                        tireWarning(state, e.key)
-                                            ? '请检查轮胎'
-                                            : [
-                                                    'tyrePreWarning${e.key}',
-                                                    'tyreTempWarning${e.key}',
-                                                  ].every(
-                                                    (k) =>
-                                                        '${state.status['additionalMaintenanceStatus']?[k]}' ==
-                                                        '0',
-                                                  ) &&
-                                                  tirePressure(state, e.key) !=
-                                                      '—'
-                                            ? '未上报告警'
-                                            : '暂无有效上报',
-                                      ),
-                                    ],
-                                  ),
-                          ),
+        ),
+    ],
+  );
+
+  Widget _tyre(BuildContext c, String wheel) {
+    final e = MapEntry(wheel, tirePositions[wheel]!);
+    final warn = tireWarning(state, wheel);
+    final colors = Theme.of(c).colorScheme;
+    void open() {
+      final vin = state.vin, scope = state.garage.accountKey;
+      showModalBottomSheet(
+        context: c,
+        showDragHandle: true,
+        builder: (sheet) => StateView(
+          state: state,
+          builder: (sheet) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child:
+                  state.vin != vin ||
+                      state.garage.accountKey != scope ||
+                      !state.loggedIn
+                  ? const EmptyView('车辆已变更', '请返回查看当前车辆')
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(e.value, style: type(21, weight: FontWeight.w600)),
+                        InfoRow('胎压', '${tirePressure(state, e.key)} bar'),
+                        InfoRow('轮胎温度', '${tireTemperature(state, e.key)} °C'),
+                        InfoRow(
+                          '车辆告警',
+                          tireWarning(state, e.key)
+                              ? '请检查轮胎'
+                              : [
+                                      'tyrePreWarning${e.key}',
+                                      'tyreTempWarning${e.key}',
+                                    ].every(
+                                      (k) =>
+                                          '${state.status['additionalMaintenanceStatus']?[k]}' ==
+                                          '0',
+                                    ) &&
+                                    tirePressure(state, e.key) != '—'
+                              ? '未上报告警'
+                              : '暂无有效上报',
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      button: true,
+      label:
+          '${e.value}胎压${tirePressure(state, wheel)}bar，温度${tireTemperature(state, wheel)}度',
+      child: PressScale(
+        child: SoftCard(
+          padding: EdgeInsets.zero,
+          child: InkWell(
+            onTap: open,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          e.value,
+                          style: type(13, color: colors.onSurfaceVariant),
                         ),
                       ),
-                    );
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 12,
-                      horizontal: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(c).colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
+                      Text(
+                        '${tireTemperature(state, wheel)}°C',
+                        style: type(13, color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(e.value, style: type(11, color: mutedOf(c))),
-                        const SizedBox(height: 6),
                         Text(
-                          tirePressure(state, e.key),
+                          tirePressure(state, wheel),
                           style: type(
-                            22,
-                            weight: FontWeight.w600,
-                            color: tireWarning(state, e.key)
-                                ? Theme.of(c).colorScheme.error
-                                : null,
+                            28,
+                            weight: FontWeight.w500,
+                            color: warn ? colors.error : null,
                           ),
                         ),
+                        const SizedBox(width: 5),
                         Text(
-                          'bar · ${tireTemperature(state, e.key)}°C',
-                          style: type(10, color: mutedOf(c)),
+                          'bar',
+                          style: type(13, color: colors.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _ChassisPainter extends CustomPainter {
-  final ColorScheme colors;
-  _ChassisPainter(this.colors);
-  @override
-  void paint(Canvas c, Size s) {
-    final x = s.width / 2, w = s.width * .34;
-    final body = Rect.fromLTWH(x - w / 2, 12, w, s.height - 24);
-    final p = Paint()..color = colors.primary.withValues(alpha: .11);
-    c.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(46)), p);
-    p
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..color = colors.onSurfaceVariant.withValues(alpha: .65);
-    c.drawRRect(RRect.fromRectAndRadius(body, const Radius.circular(46)), p);
-    final glass = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          colors.primary.withValues(alpha: .24),
-          colors.primary.withValues(alpha: .04),
-        ],
-      ).createShader(body);
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x - w * .35, 85, w * .7, 166),
-        const Radius.circular(22),
-      ),
-      glass,
-    );
-    final frame = Paint()
-      ..color = colors.primary.withValues(alpha: .4)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (final y in [100.0, 230.0]) {
-      c.drawLine(Offset(x - w / 2, y), Offset(x + w / 2, y), frame);
-    }
-    final wheel = Paint()..color = colors.onSurface.withValues(alpha: .8);
-    for (final y in [65.0, 260.0]) {
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x - w / 2 - 5, y, 11, 42),
-          const Radius.circular(4),
+          ),
         ),
-        wheel,
-      );
-      c.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(x + w / 2 - 6, y, 11, 42),
-          const Radius.circular(4),
-        ),
-        wheel,
-      );
-    }
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x - 25, 42, 50, 28),
-        const Radius.circular(8),
       ),
-      Paint()..color = colors.primary.withValues(alpha: .28),
     );
-    c.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x - 18, 268, 36, 38),
-        const Radius.circular(6),
-      ),
-      Paint()..color = colors.primary.withValues(alpha: .28),
-    );
-    for (final y in [38.0, 324.0]) {
-      c.drawLine(
-        Offset(x - w * .22, y),
-        Offset(x + w * .22, y),
-        Paint()
-          ..color = colors.primary
-          ..strokeWidth = 3
-          ..strokeCap = StrokeCap.round,
-      );
-    }
   }
-
-  @override
-  bool shouldRepaint(_ChassisPainter old) => old.colors != colors;
 }

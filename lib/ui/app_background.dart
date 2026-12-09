@@ -28,7 +28,7 @@ class AppBackground extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = Theme.of(context).scaffoldBackgroundColor;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final lift = dark ? const Color(0xff262732) : Colors.white;
+    final lift = dark ? const Color(0xff1d1f27) : Colors.white;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: bg,

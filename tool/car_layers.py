@@ -19,7 +19,13 @@ up = np.dstack([
     np.asarray(Image.fromarray(pre[..., i].astype('float32'), 'F').resize((W * K, H * K), Image.LANCZOS))
     for i in range(4)]).clip(0, 1)
 alpha = up[..., 3]
+# Optional super-resolved photo (raw RGB over grey 110, 2x).
+sharp = Path('/tmp/ph/car_x2.rgb')
 rgb = np.where(alpha[..., None] > .004, up[..., :3] / np.maximum(alpha[..., None], .004), 0).clip(0, 1)
+if sharp.exists():
+    hi = np.fromfile(sharp, 'u1').reshape(H * K, W * K, 3) / 255
+    solid = np.clip((alpha - .9) / .1, 0, 1)[..., None]
+    rgb = rgb * (1 - solid) + hi * solid
 lum = rgb @ [.299, .587, .114]
 
 

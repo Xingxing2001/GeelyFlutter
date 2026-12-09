@@ -28,5 +28,5 @@ assert.equal(mapInstance.fits,0,'track fitting must wait for a fully ready viewp
 for(const fn of mapInstance.handlers.complete)fn();
 assert.equal(mapInstance.fits,1);
 context.setMapTheme(true);
-assert.equal(mapInstance.styles,1);
+assert.equal(mapInstance.styles,0,'the classic map style never changes');
 console.log('PASS: map readiness and theme stability');

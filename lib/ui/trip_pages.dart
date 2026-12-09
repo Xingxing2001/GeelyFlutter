@@ -140,135 +140,168 @@ class _TripsState extends State<TripsPage> {
                 (selected == null ||
                     at.isBefore(from!.add(const Duration(days: 1)))));
       }).toList()..sort((a, b) => '${b['start']}'.compareTo('${a['start']}'));
+      final km = rows.fold(0.0, (a, r) => a + (logNumber(r['distance']) ?? 0));
+      final secs = rows.fold(
+        0.0,
+        (a, r) => a + (logNumber(r['duration']) ?? 0),
+      );
+      final today = DateTime.now();
+      final week = [
+        for (var i = 6; i >= 0; i--)
+          DateTime(today.year, today.month, today.day - i),
+      ];
+      double on(DateTime d) => rows.fold(0.0, (a, r) {
+        final t = logTime(r['start']);
+        return t != null &&
+                t.year == d.year &&
+                t.month == d.month &&
+                t.day == d.day
+            ? a + (logNumber(r['distance']) ?? 0)
+            : a;
+      });
+      final days = week.map(on).toList();
       return RefreshIndicator(
         onRefresh: load,
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            MediaQuery.paddingOf(c).top + 18,
+            20,
+            120,
+          ),
           children: [
-            const PageHeading('行车日志', ''),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      DropdownButton<String>(
-                        value: range,
-                        underline: const SizedBox(),
-                        items: ['全部时间', '近7天', '本月']
-                            .map(
-                              (v) => DropdownMenuItem(value: v, child: Text(v)),
-                            )
-                            .toList(),
-                        onChanged: (v) {
-                          setState(() {
-                            range = v!;
-                            selected = null;
-                          });
-                          load();
-                        },
-                      ),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: '按日期筛选',
-                        onPressed: () async {
-                          final d = await showDatePicker(
-                            context: c,
-                            initialDate: selected ?? DateTime.now(),
-                            firstDate: DateTime(2020),
-                            lastDate: DateTime.now(),
-                          );
-                          if (d != null && mounted) {
-                            setState(() => selected = d);
-                            load();
-                          }
-                        },
-                        icon: const Icon(Icons.calendar_month_outlined),
-                      ),
-                      if (selected != null)
-                        IconButton(
-                          tooltip: '清除日期',
-                          onPressed: () {
-                            setState(() => selected = null);
-                            load();
-                          },
-                          icon: const Icon(Icons.close_rounded),
-                        ),
-                    ],
+            Row(
+              children: [
+                Expanded(
+                  child: Text('行程', style: type(30, weight: FontWeight.w600)),
+                ),
+                if (selected != null)
+                  ActionChip(
+                    label: Text('${selected!.month}月${selected!.day}日'),
+                    avatar: const Icon(Icons.close_rounded, size: 16),
+                    tooltip: '清除日期',
+                    onPressed: () {
+                      setState(() => selected = null);
+                      load();
+                    },
                   ),
-                  const SizedBox(height: 8),
-                  const SizedBox(height: 12),
-                  if (error != null)
-                    SoftCard(
-                      child: Column(
-                        children: [
-                          Text(
-                            '日志暂未同步',
-                            style: type(17, weight: FontWeight.w500),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            error!,
-                            textAlign: TextAlign.center,
-                            style: type(12, color: mutedOf(c)),
-                          ),
-                          TextButton(
-                            onPressed: () => load(),
-                            child: const Text('重新加载'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (loading && rows.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(36),
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  if (!loading && error == null && rows.isEmpty)
-                    EmptyView(
-                      '暂无行车日志',
-                      selected == null ? '新的行程记录会显示在这里' : '这一天没有行程记录',
-                    ),
-                  for (var i = 0; i < rows.length; i++) ...[
-                    if (i == 0 ||
-                        '${rows[i]['start']}'.split('T').first !=
-                            '${rows[i - 1]['start']}'.split('T').first)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8, bottom: 14),
-                        child: Text(
-                          logTime(rows[i]['start']) == null
-                              ? '时间待同步'
-                              : '${logTime(rows[i]['start'])!.month}月${logTime(rows[i]['start'])!.day}日',
-                          style: type(20, weight: FontWeight.w600),
-                        ),
-                      ),
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: _LogCard(
-                        trip: rows[i],
-                        onTap: () => pushPage(
-                          c,
-                          TripDetailPage(
-                            state: widget.state,
-                            trip: {...rows[i], 'cloud': true},
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (more && error == null)
-                    Center(
-                      child: TextButton(
-                        onPressed: loading ? null : () => load(next: true),
-                        child: Text(loading ? '加载中…' : '加载更多'),
-                      ),
-                    ),
-                ],
-              ),
+                IconButton(
+                  tooltip: '按日期筛选',
+                  onPressed: () async {
+                    final d = await showDatePicker(
+                      context: c,
+                      initialDate: selected ?? DateTime.now(),
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime.now(),
+                    );
+                    if (d != null && mounted) {
+                      setState(() => selected = d);
+                      load();
+                    }
+                  },
+                  icon: const Icon(Icons.calendar_month_outlined),
+                ),
+              ],
             ),
+            const SizedBox(height: 16),
+            Segmented<String>(
+              options: const {'全部时间': '全部', '近7天': '近7天', '本月': '本月'},
+              value: selected == null ? range : null,
+              onChanged: (v) {
+                setState(() {
+                  range = v;
+                  selected = null;
+                });
+                load();
+              },
+            ),
+            const SizedBox(height: 14),
+            if (rows.isNotEmpty)
+              SoftCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      more ? '已加载行程合计' : '行程合计',
+                      style: type(13, color: mutedOf(c)),
+                    ),
+                    const SizedBox(height: 8),
+                    Figure(
+                      km.toStringAsFixed(1),
+                      '公里',
+                      size: 46,
+                      weight: FontWeight.w300,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${rows.length} 次出行 · ${logDurationShort(secs)}',
+                      style: type(14, color: mutedOf(c)),
+                    ),
+                    if (days.any((d) => d > 0)) ...[
+                      const SizedBox(height: 22),
+                      Bars(
+                        height: 64,
+                        values: days,
+                        labels: [
+                          for (final d in week)
+                            d == week.last
+                                ? '今天'
+                                : '周${'一二三四五六日'[d.weekday - 1]}',
+                        ],
+                        semantic: (i) =>
+                            '${week[i].month}月${week[i].day}日 ${days[i].toStringAsFixed(1)}公里',
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            if (error != null)
+              EmptyView('行程暂未同步', error!, onRetry: load, button: '重新加载'),
+            if (loading && rows.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(60),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+            if (!loading && error == null && rows.isEmpty)
+              EmptyView(
+                '暂无行程',
+                selected == null ? '新的行程会自动显示在这里' : '这一天没有行程',
+                icon: Icons.route_outlined,
+              ),
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i == 0 ||
+                  '${rows[i]['start']}'.split('T').first !=
+                      '${rows[i - 1]['start']}'.split('T').first)
+                SectionTitle(
+                  logTime(rows[i]['start']) == null
+                      ? '时间待同步'
+                      : '${logTime(rows[i]['start'])!.month}月${logTime(rows[i]['start'])!.day}日',
+                  detail: logTime(rows[i]['start']) == null
+                      ? null
+                      : '${on(logTime(rows[i]['start'])!).toStringAsFixed(1)} 公里',
+                ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _LogCard(
+                  trip: rows[i],
+                  onTap: () => pushPage(
+                    c,
+                    TripDetailPage(
+                      state: widget.state,
+                      trip: {...rows[i], 'cloud': true},
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (more && error == null)
+              Center(
+                child: TextButton(
+                  onPressed: loading ? null : () => load(next: true),
+                  child: Text(loading ? '加载中…' : '加载更多'),
+                ),
+              ),
           ],
         ),
       );
@@ -276,100 +309,119 @@ class _TripsState extends State<TripsPage> {
   );
 }
 
+String _clock(dynamic t) => displayTime(t).split(' ').last;
+
+/// Start and end joined by a line.
+class _Route extends StatelessWidget {
+  final Json trip;
+  const _Route(this.trip);
+  @override
+  Widget build(BuildContext c) {
+    final colors = Theme.of(c).colorScheme;
+    Widget stop(String key, String time, bool end) => IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 22,
+            child: CustomPaint(
+              painter: _StopPainter(
+                end ? const Color(0xffff8a4c) : const Color(0xff3fd6a0),
+                colors.outlineVariant,
+                end,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: end ? 0 : 18),
+              child: Text(
+                '${trip[key] ?? '—'}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: type(15, weight: FontWeight.w500),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(_clock(trip[time]), style: type(13, color: mutedOf(c))),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        stop('startName', 'start', false),
+        stop('endName', 'end', true),
+      ],
+    );
+  }
+}
+
+class _StopPainter extends CustomPainter {
+  final Color dot, line;
+  final bool end;
+  _StopPainter(this.dot, this.line, this.end);
+  @override
+  void paint(Canvas c, Size s) {
+    final o = Offset(s.width / 2, 9);
+    if (!end) {
+      c.drawLine(
+        o,
+        Offset(o.dx, s.height + 9),
+        Paint()
+          ..color = line
+          ..strokeWidth = 2,
+      );
+    }
+    c.drawCircle(o, 8, Paint()..color = dot.withValues(alpha: .25));
+    c.drawCircle(o, 4.5, Paint()..color = dot);
+  }
+
+  @override
+  bool shouldRepaint(_StopPainter o) =>
+      o.dot != dot || o.line != line || o.end != end;
+}
+
 class _LogCard extends StatelessWidget {
   final Json trip;
   final VoidCallback onTap;
   const _LogCard({required this.trip, required this.onTap});
   @override
-  Widget build(BuildContext c) => SoftCard(
-    padding: EdgeInsets.zero,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          children: [
-            _LogPlace(
-              name: '${trip['startName']}',
-              time: displayTime(trip['start']),
-              end: false,
-            ),
-            const SizedBox(height: 18),
-            _LogPlace(
-              name: '${trip['endName']}',
-              time: displayTime(trip['end']),
-              end: true,
-              showChevron: true,
-            ),
-            const SizedBox(height: 16),
-            Divider(color: Theme.of(c).colorScheme.outlineVariant),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _LogMetric('距离', '${logMetric(trip['distance'])} km'),
-                _LogMetric('耗时', logDurationShort(trip['duration'])),
-                _LogMetric('平均速度', '${logMetric(trip['avgSpeed'])} km/h'),
-                _LogMetric(
-                  '平均油耗',
-                  '${logMetric(trip['fuelConsumption'])} L/100km',
-                ),
-              ],
-            ),
-          ],
+  Widget build(BuildContext c) => PressScale(
+    child: SoftCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            children: [
+              _Route(trip),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  for (final (label, value, unit) in [
+                    ('里程', logMetric(trip['distance']), 'km'),
+                    ('时长', logDurationShort(trip['duration']), ''),
+                    ('油耗', logMetric(trip['fuelConsumption']), 'L/100km'),
+                  ])
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Figure(value, unit, size: 19),
+                          const SizedBox(height: 4),
+                          Text(label, style: type(12, color: mutedOf(c))),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
-
-class _LogPlace extends StatelessWidget {
-  final String name, time;
-  final bool end;
-  final bool showChevron;
-  const _LogPlace({
-    required this.name,
-    required this.time,
-    required this.end,
-    this.showChevron = false,
-  });
-  @override
-  Widget build(BuildContext c) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(
-        end ? Icons.flag_outlined : Icons.location_on_outlined,
-        size: 21,
-        color: Theme.of(c).colorScheme.primary,
-      ),
-      const SizedBox(width: 10),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(name, style: type(14, weight: FontWeight.w500)),
-            const SizedBox(height: 5),
-            Text(time, style: type(11, color: mutedOf(c))),
-          ],
-        ),
-      ),
-      if (showChevron) const Icon(Icons.chevron_right_rounded, size: 20),
-    ],
-  );
-}
-
-class _LogMetric extends StatelessWidget {
-  final String label, value;
-  const _LogMetric(this.label, this.value);
-  @override
-  Widget build(BuildContext c) => Expanded(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: type(10, color: mutedOf(c))),
-        const SizedBox(height: 7),
-        Text(value, style: type(12, weight: FontWeight.w500)),
-      ],
     ),
   );
 }
@@ -462,10 +514,10 @@ class _TripDetailState extends State<TripDetailPage> {
       ),
     ],
     child: ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
         SizedBox(
-          height: 280,
+          height: (MediaQuery.sizeOf(c).height * .42).clamp(260.0, 420.0),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: points.length < 2
@@ -498,56 +550,44 @@ class _TripDetailState extends State<TripDetailPage> {
                   ),
           ),
         ),
-        const SizedBox(height: 18),
-        SoftCard(
-          child: Column(
-            children: [
-              _LogPlace(
-                name: '${trip['startName']}',
-                time: displayTime(trip['start']),
-                end: false,
-              ),
-              const SizedBox(height: 20),
-              _LogPlace(
-                name: '${trip['endName']}',
-                time: displayTime(trip['end']),
-                end: true,
-              ),
-            ],
-          ),
-        ),
         const SizedBox(height: 16),
-        SoftCard(
-          child: Column(
-            children: [
-              InfoRow(
-                '行驶距离',
-                '${logMetric(trip['distance'])} km',
-                icon: Icons.route_outlined,
-              ),
-              InfoRow(
-                '行驶时间',
-                logDuration(trip['duration']),
-                icon: Icons.schedule_outlined,
-              ),
-              InfoRow(
-                '平均速度',
-                '${logMetric(trip['avgSpeed'])} km/h',
-                icon: Icons.speed_outlined,
-              ),
-              InfoRow(
-                '平均油耗',
-                '${logMetric(trip['fuelConsumption'])} L/100km',
-                icon: Icons.local_gas_station_outlined,
-              ),
-              if (points.any((p) => p['speed'] != null))
-                InfoRow(
-                  '最高采样速度',
-                  '${points.map((p) => logNumber(p['speed']) ?? 0).reduce((a, b) => a > b ? a : b).toStringAsFixed(1)} km/h',
-                ),
-            ],
+        SoftCard(padding: const EdgeInsets.all(18), child: _Route(trip)),
+        const SizedBox(height: 10),
+        ReadingGrid([
+          Reading(
+            Icons.route_outlined,
+            '行驶距离',
+            logMetric(trip['distance']),
+            'km',
           ),
-        ),
+          Reading(
+            Icons.schedule_outlined,
+            '行驶时间',
+            logDurationShort(trip['duration']),
+          ),
+          Reading(
+            Icons.speed_outlined,
+            '平均速度',
+            logMetric(trip['avgSpeed']),
+            'km/h',
+          ),
+          Reading(
+            Icons.local_gas_station_outlined,
+            '平均油耗',
+            logMetric(trip['fuelConsumption']),
+            'L/100km',
+          ),
+          if (points.any((p) => p['speed'] != null))
+            Reading(
+              Icons.north_east_rounded,
+              '最高采样速度',
+              points
+                  .map((p) => logNumber(p['speed']) ?? 0)
+                  .reduce((a, b) => a > b ? a : b)
+                  .toStringAsFixed(1),
+              'km/h',
+            ),
+        ]),
         if (points.where((p) => p['speed'] != null).length >= 2) ...[
           const SizedBox(height: 16),
           SoftCard(
@@ -701,12 +741,26 @@ class _SpeedPainter extends CustomPainter {
         path.lineTo(x, y);
       }
     }
+    final area = Path.from(path)
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+    c.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: .38), color.withValues(alpha: 0)],
+        ).createShader(Offset.zero & s),
+    );
     c.drawPath(
       path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 2.4,
     );
   }
 

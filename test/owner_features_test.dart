@@ -84,7 +84,14 @@ void main() {
         }
 
         await show(HealthPage(state: state), 'health');
+        await tester.scrollUntilVisible(
+          find.text('2.47'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
         expect(find.text('2.47'), findsOneWidget);
+        await tester.ensureVisible(find.text('左前轮'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('左前轮'));
         await tester.pumpAndSettle();
         expect(find.text('2.47 bar'), findsOneWidget);

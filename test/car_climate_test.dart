@@ -32,32 +32,118 @@ void main() {
     expect(paintFor('X01'), isNull);
   });
 
-  test('dial maps positions to temperature and ignores the gap', () {
-    expect(TempDial.valueAt(const Offset(150, 20)), closeTo(22, .01));
-    expect(TempDial.valueAt(const Offset(150, 280)), isNull);
-    expect(TempDial.valueAt(const Offset(150, 150)), isNull);
-  });
-
-  testWidgets('dial drag stays in range and never jumps across the gap', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(410, 900);
+  Future<double Function()> open(WidgetTester tester, {Size? size}) async {
+    tester.view.physicalSize = size ?? const Size(410, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(home: ClimatePage(state: AppState(TestClient()))),
     );
-    double value() => tester.widget<TempDial>(find.byType(TempDial)).value;
-    for (var i = 0; i < 12; i++) {
-      await tester.tap(find.byTooltip('升高温度'));
-    }
     await tester.pumpAndSettle();
-    expect(value(), 28.5);
-    final o = tester.getTopLeft(find.byType(TempDial));
-    // From the warm end towards the cold end through the gap.
-    await tester.dragFrom(o + const Offset(236, 236), const Offset(-172, 0));
+    return () => tester.widget<TempRuler>(find.byType(TempRuler)).value;
+  }
+
+  testWidgets('ruler, steps and presets agree and stay in range', (
+    tester,
+  ) async {
+    final value = await open(tester);
+    expect(value(), 24);
+    await tester.drag(find.byType(TempRuler), const Offset(-60, 0));
     await tester.pumpAndSettle();
-    expect(value(), greaterThan(22));
+    expect(value(), greaterThan(24));
+    await tester.fling(find.byType(TempRuler), const Offset(-400, 0), 4000);
+    await tester.pumpAndSettle();
+    expect(value(), climateMax);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.ancestor(
+              of: find.byIcon(Icons.add_rounded),
+              matching: find.byType(IconButton),
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+    // A press during the glide wins and is not overwritten by it.
+    await tester.drag(find.byType(TempRuler), const Offset(60, 0));
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.tap(find.bySemanticsLabel('强冷 15.5 度'));
+    await tester.pumpAndSettle();
+    expect(value(), climateMin);
+    await tester.tap(find.byTooltip('升高温度'));
+    await tester.pumpAndSettle();
+    expect(value(), 16);
+    await tester.tapAt(
+      tester.getCenter(find.byType(TempRuler)) +
+          const Offset(TempRuler.tick * 4, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(value(), 18);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a press during any moment of a long glide wins', (tester) async {
+    final value = await open(tester);
+    for (final ms in [1, 16, 48, 96, 160, 240]) {
+      await tester.tapAt(
+        tester.getCenter(find.byType(TempRuler)) + const Offset(120, 0),
+      );
+      await tester.pump();
+      await tester.pump(Duration(milliseconds: ms));
+      await tester.tap(find.bySemanticsLabel('强冷 15.5 度'));
+      await tester.pumpAndSettle();
+      expect(value(), climateMin, reason: '$ms ms');
+      await tester.tap(find.bySemanticsLabel('舒适 24.0 度'));
+      await tester.pumpAndSettle();
+      expect(value(), 24);
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('confirmation states the temperature left on screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(410, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = AppState(
+      TestClient()..session = {'account': {}, 'phone': '13800000000'},
+    )..starting = false;
+    await state.reload();
+    await tester.pumpWidget(MaterialApp(home: ClimatePage(state: state)));
+    await tester.pumpAndSettle();
+    state.selected = {...state.selected!, 'ownerFlag': true};
+    state.capability = {'C_ZAF_1': 'Y'};
+    state.status['basic']['speed'] = '0';
+    state.notifyListeners();
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getCenter(find.byType(TempRuler)) + const Offset(120, 0),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    await tester.tap(find.textContaining('开启空调'));
+    await tester.pumpAndSettle();
+    final shown = tester.widget<TempRuler>(find.byType(TempRuler)).value;
+    expect(find.text('确认开启空调？'), findsOneWidget);
+    expect(
+      find.textContaining('目标 ${shown.toStringAsFixed(1)} °C'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TempRuler>(find.byType(TempRuler)).value, shown);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  for (final size in [const Size(360, 640), const Size(430, 932)]) {
+    testWidgets('climate fits $size with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await open(tester, size: size);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

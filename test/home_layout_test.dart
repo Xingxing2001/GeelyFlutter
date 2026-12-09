@@ -47,7 +47,7 @@ void main() {
           expect(find.byType(HomePage), findsOneWidget);
           expect(find.text('剩余油量'), findsOneWidget);
           expect(find.bySemanticsLabel('续航 520 公里'), findsOneWidget);
-          expect(find.bySemanticsLabel('平均油耗 7.5 L/100km'), findsOneWidget);
+          expect(find.bySemanticsLabel('近500公里油耗 — L/100km'), findsOneWidget);
           expect(find.bySemanticsLabel('总里程 12,680 km'), findsOneWidget);
           expect(find.textContaining('车辆位置'), findsNothing);
           expect(find.textContaining('查看地图'), findsNothing);

@@ -185,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
       resizeToAvoidBottomInset: true,
       body: LayoutBuilder(
         builder: (context, box) {
-          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+          final keyboard = View.of(context).viewInsets.bottom > 0;
           final top = MediaQuery.paddingOf(context).top;
           final screenHeight = MediaQuery.sizeOf(context).height;
           final heroHeight = (screenHeight * .74).clamp(460.0, 820.0);
@@ -222,7 +222,11 @@ class _LoginPageState extends State<LoginPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              SizedBox(height: keyboard ? 18 : 44),
+                              SizedBox(height: keyboard ? 18 : 34),
+                              if (!keyboard) ...[
+                                const BrandLogo(width: 104),
+                                const SizedBox(height: 22),
+                              ],
                               Text('Hello,', style: type(46)),
                               const SizedBox(height: 13),
                               Text(
@@ -232,7 +236,7 @@ class _LoginPageState extends State<LoginPage> {
                               SizedBox(
                                 height: keyboard
                                     ? 36
-                                    : (screenHeight * .13).clamp(68.0, 130.0),
+                                    : (screenHeight * .09).clamp(40.0, 92.0),
                               ),
                               Semantics(
                                 header: true,
@@ -366,9 +370,6 @@ class _LoginPageState extends State<LoginPage> {
                               FilledButton(
                                 style: FilledButton.styleFrom(
                                   minimumSize: const Size.fromHeight(54),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
                                 ),
                                 onPressed: busy ? null : login,
                                 child: busy
@@ -377,7 +378,6 @@ class _LoginPageState extends State<LoginPage> {
                                         height: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
                                         ),
                                       )
                                     : const Text(
@@ -397,54 +397,67 @@ class _LoginPageState extends State<LoginPage> {
                                   top: 12,
                                 ),
                                 child: Center(
-                                  child: Wrap(
-                                    alignment: WrapAlignment.center,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      SizedBox(
-                                        width: 44,
-                                        height: 44,
-                                        child: Checkbox(
-                                          value: agreed,
-                                          semanticLabel: '同意登录说明与数据隐私',
-                                          onChanged: busy
-                                              ? null
-                                              : (v) =>
-                                                    setState(() => agreed = v!),
-                                          shape: const CircleBorder(),
-                                          activeColor: Theme.of(
-                                            context,
-                                          ).colorScheme.primary,
-                                        ),
+                                  // One line at any width; shrinks before it wraps.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    // Offsets the blank left of the circle.
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 11),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 44,
+                                            height: 44,
+                                            child: Transform.scale(
+                                              scale: .8,
+                                              transformHitTests: false,
+                                              child: Checkbox(
+                                                value: agreed,
+                                                semanticLabel: '同意登录说明与数据隐私',
+                                                onChanged: busy
+                                                    ? null
+                                                    : (v) => setState(
+                                                        () => agreed = v!,
+                                                      ),
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                                shape: const CircleBorder(),
+                                                activeColor: Theme.of(
+                                                  context,
+                                                ).colorScheme.primary,
+                                              ),
+                                            ),
+                                          ),
+                                          Text(
+                                            '我已阅读并同意',
+                                            style: type(
+                                              11,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          _agreementLink('《登录说明》', loginInfo),
+                                          Text(
+                                            '和',
+                                            style: type(
+                                              11,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                          _agreementLink(
+                                            '《数据与隐私》',
+                                            () => pushPage(
+                                              context,
+                                              const PrivacyPage(),
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      Text(
-                                        '我已阅读并同意',
-                                        style: type(
-                                          12,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                      _agreementLink('《登录说明》', loginInfo),
-                                      Text(
-                                        '和',
-                                        style: type(
-                                          12,
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onSurfaceVariant,
-                                        ),
-                                      ),
-                                      _agreementLink(
-                                        '《数据与隐私》',
-                                        () => pushPage(
-                                          context,
-                                          const PrivacyPage(),
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ),
@@ -480,10 +493,10 @@ class _LoginPageState extends State<LoginPage> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(4),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Text(
           label,
-          style: type(12, color: Theme.of(context).colorScheme.primary),
+          style: type(11, color: Theme.of(context).colorScheme.primary),
         ),
       ),
     ),

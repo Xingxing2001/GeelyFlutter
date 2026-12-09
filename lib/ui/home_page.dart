@@ -58,10 +58,16 @@ class HomePage extends StatelessWidget {
                                   horizontal: 16,
                                   vertical: 10,
                                 ),
-                                leading: Image.asset(
-                                  'assets/images/car.png',
-                                  width: 72,
+                                leading: SizedBox(
+                                  width: 84,
                                   height: 48,
+                                  child: CarView(
+                                    active
+                                        ? CarLook.of(state)
+                                        : CarLook(
+                                            paint: paintFor(car['colorName']),
+                                          ),
+                                  ),
                                 ),
                                 title: Text(
                                   '${car['seriesName'] ?? car['modelName'] ?? '我的车辆'}',
@@ -206,7 +212,10 @@ class HomePage extends StatelessWidget {
                                 '${state.selected?['seriesName'] ?? '我的爱车'}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: type(19 * scale),
+                                style: type(
+                                  20 * scale,
+                                  weight: FontWeight.w600,
+                                ),
                               ),
                             ),
                             Icon(
@@ -406,17 +415,17 @@ class HomePage extends StatelessWidget {
                     ? '车门已锁定'
                     : '车门已解锁',
                 child: Glass(
-                  radius: 20,
-                  padding: const EdgeInsets.all(8),
+                  radius: 12,
+                  padding: const EdgeInsets.all(5),
                   child: state.locked == null
                       ? Icon(
                           Icons.help_outline_rounded,
-                          size: 16,
+                          size: 11,
                           color: mutedOf(context),
                         )
                       : LineIcon(
                           state.locked! ? 'lock' : 'unlock',
-                          size: 16,
+                          size: 11,
                           color: state.locked!
                               ? colors.primary
                               : (dark
@@ -456,18 +465,35 @@ class HomePage extends StatelessWidget {
                 ),
               ),
             ),
-          if (!state.garage.preference('hideCar') &&
-              state.appearancePreviewActive)
+          if (!state.isDriving && openParts(state).isNotEmpty)
             Positioned(
               left: 0,
-              bottom: 4,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(10),
+              right: 0,
+              bottom: 0,
+              child: Center(
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    onTap: () => pushPage(context, WindowsPage(state: state)),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Color.alphaBlend(
+                          const Color(0xffffb35c).withValues(alpha: .22),
+                          colors.surfaceContainerLow,
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        '${openParts(state).join('、')}未关闭',
+                        style: type(12, weight: FontWeight.w500),
+                      ),
+                    ),
+                  ),
                 ),
-                child: Text('外观预览', style: type(10, color: mutedOf(context))),
               ),
             ),
         ],
@@ -511,7 +537,7 @@ class FuelArcPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: dark
-              ? const [Color(0xff20222d), Color(0xff15161d), Color(0xff101117)]
+              ? const [Color(0xff1c1e26), Color(0xff101116), Color(0xff0a0b0e)]
               : const [Colors.white, Color(0xffedf0f5), Color(0xffdfe4ec)],
           stops: const [0, .72, 1],
         ).createShader(disc),
@@ -523,11 +549,11 @@ class FuelArcPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const [Color(0xff555a6c), Color(0x00555a6c)]
+              ? const [Color(0xff5d6273), Color(0x005d6273)]
               : const [Colors.white, Color(0x00ffffff)],
         ).createShader(disc),
     );
-    final rest = dark ? const Color(0xff333644) : const Color(0xffc5ccd8);
+    final rest = dark ? const Color(0xff2b2e38) : const Color(0xffc5ccd8);
     final value = percent?.clamp(0, 100).toDouble();
     final active = value == null ? 0.0 : sweep * value / 100;
     // Scale outside the arc.

@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import '../api/features.dart';
@@ -6,6 +8,29 @@ import 'components.dart';
 import 'design.dart';
 import 'fence_pages.dart';
 import 'appearance_page.dart';
+import 'car_color_page.dart';
+
+/// Status groups needed to verify field names. No identity, place or time.
+String statusDiagnostics(AppState state) =>
+    const JsonEncoder.withIndent('  ').convert({
+      for (final g in [
+        'drivingSafetyStatus',
+        'climateStatus',
+        'runningStatus',
+        'additionalMaintenanceStatus',
+      ])
+        if (state.status[g] is Map)
+          g: {
+            for (final e in (state.status[g] as Map).entries)
+              if (e.value is num ||
+                  e.value is bool ||
+                  (e.value is String && (e.value as String).length < 16))
+                '${e.key}': e.value,
+          },
+      'engineStatus': state.status['basic'] is Map
+          ? state.status['basic']['engineStatus']
+          : null,
+    });
 
 class SettingsPage extends StatelessWidget {
   final AppState state;
@@ -18,22 +43,26 @@ class SettingsPage extends StatelessWidget {
       builder: (c) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          SoftCard(
-            padding: EdgeInsets.zero,
-            child: ListTile(
-              leading: Icon(
-                Icons.palette_outlined,
-                color: Theme.of(c).colorScheme.primary,
-              ),
-              title: const Text('显示与外观'),
-              subtitle: Text(
-                state.appearance.name,
-                style: type(12, color: mutedOf(c)),
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => pushPage(c, AppearancePage(store: state.appearance)),
+          MenuGroup([
+            MenuItem(
+              Icons.palette_outlined,
+              '爱车颜色',
+              () => pushPage(c, CarColorPage(state: state)),
+              detail: carColorName(state),
             ),
-          ),
+            MenuItem(
+              Icons.contrast_rounded,
+              '显示模式',
+              () => pushPage(c, AppearancePage(store: state.appearance)),
+              detail: state.appearance.name,
+            ),
+            MenuItem(Icons.fact_check_outlined, '复制车况数据', () async {
+              await Clipboard.setData(
+                ClipboardData(text: statusDiagnostics(state)),
+              );
+              if (c.mounted) toast(c, '已复制，不含车架号和位置', success: true);
+            }),
+          ]),
           const SizedBox(height: 14),
           SoftCard(
             child: Column(
@@ -262,9 +291,10 @@ class SoftwarePage extends StatelessWidget {
             future: PackageInfo.fromPlatform(),
             builder: (c, s) => Column(
               children: [
-                const Icon(Icons.auto_awesome_mosaic_outlined, size: 42),
-                const SizedBox(height: 14),
-                Text('星越', style: type(24, weight: FontWeight.w500)),
+                const SizedBox(width: double.infinity, height: 14),
+                const BrandLogo(width: 150),
+                const SizedBox(height: 18),
+                Text('Geely Relay', style: type(24, weight: FontWeight.w500)),
                 InfoRow('客户端版本', s.data?.version ?? '0.3.0'),
                 const SizedBox.shrink(),
               ],

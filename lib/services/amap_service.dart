@@ -122,24 +122,52 @@ class AmapService {
     String name, {
     String mode = 'amap',
   }) async {
-    final uri = mode == 'amap'
-        ? Uri.parse(
-            'amapuri://route/plan/?dlat=$lat&dlon=$lon&dname=${Uri.encodeComponent(name)}&dev=0&t=0',
-          )
-        : Uri.parse(
-            'baidumap://map/direction?destination=latlng:$lat,$lon|name:${Uri.encodeComponent(name)}&coord_type=gcj02&mode=driving',
-          );
-    if (await canLaunchUrl(uri) &&
-        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      return;
-    }
-    final web = Uri.https('uri.amap.com', '/navigation', {
-      'to': '$lon,$lat,$name',
-      'mode': 'car',
-      'src': '星越',
-      'coordinate': 'gaode',
-      'callnative': '1',
+    final label = Uri.encodeComponent(name);
+    // Coordinates are GCJ-02, which all of these use inside mainland China.
+    final app = Uri.parse(switch (mode) {
+      'tencent' =>
+        'qqmap://map/routeplan?type=drive&to=$label&tocoord=$lat,$lon&referer=xingyue',
+      'baidu' =>
+        'baidumap://map/direction?destination=latlng:$lat,$lon|name:$label&coord_type=gcj02&mode=driving',
+      'google' => 'google.navigation:q=$lat,$lon&mode=d',
+      _ => 'amapuri://route/plan/?dlat=$lat&dlon=$lon&dname=$label&dev=0&t=0',
     });
+    try {
+      if (await canLaunchUrl(app) &&
+          await launchUrl(app, mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } catch (_) {
+      // Fall through to the web version.
+    }
+    final web = switch (mode) {
+      'tencent' => Uri.https('apis.map.qq.com', '/uri/v1/routeplan', {
+        'type': 'drive',
+        'to': name,
+        'tocoord': '$lat,$lon',
+        'referer': 'xingyue',
+      }),
+      'baidu' => Uri.https('api.map.baidu.com', '/marker', {
+        'location': '$lat,$lon',
+        'title': name,
+        'content': name,
+        'coord_type': 'gcj02',
+        'output': 'html',
+        'src': 'webapp.xingyue.app',
+      }),
+      'google' => Uri.https('www.google.com', '/maps/dir/', {
+        'api': '1',
+        'destination': '$lat,$lon',
+        'travelmode': 'driving',
+      }),
+      _ => Uri.https('uri.amap.com', '/navigation', {
+        'to': '$lon,$lat,$name',
+        'mode': 'car',
+        'src': 'Geely Relay',
+        'coordinate': 'gaode',
+        'callnative': '1',
+      }),
+    };
     if (!await launchUrl(web, mode: LaunchMode.externalApplication)) {
       throw const GeelyException('未能打开导航，请安装地图应用后重试');
     }

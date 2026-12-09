@@ -10,7 +10,7 @@ import 'package:xingyue_app/models/app_state.dart';
 import 'package:xingyue_app/models/control_command.dart';
 import 'package:xingyue_app/models/garage_store.dart';
 import 'package:xingyue_app/services/control_service.dart';
-import 'package:xingyue_app/ui/car_studio_page.dart';
+import 'package:xingyue_app/ui/car_color_page.dart';
 import 'package:xingyue_app/ui/car_view.dart';
 import 'package:xingyue_app/ui/home_page.dart';
 import 'package:xingyue_app/ui/lock_slider.dart';
@@ -125,7 +125,7 @@ void main() {
             expect(rect.bottom, lessThanOrEqualTo(nav.top + 1), reason: label);
             expect(rect.top, greaterThanOrEqualTo(0));
           }
-          expect(find.bySemanticsLabel('平均油耗 7.5 L/100km'), findsOneWidget);
+          expect(find.bySemanticsLabel('近500公里油耗 — L/100km'), findsOneWidget);
           expect(
             tester.getRect(find.byType(LockSlider)).bottom,
             lessThanOrEqualTo(nav.top + 1),
@@ -157,64 +157,80 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
   test(
-    'appearance persists per VIN and actual new report takes precedence',
+    'chosen paint persists per VIN and never hides the real state',
     () async {
       final state = AppState(
         TestClient()..session = {'account': {}, 'phone': '13800000000'},
       )..starting = false;
       await state.garage.open('test');
       await state.reload();
-      state.status['updateTime'] = 1;
       state.status['climateStatus']['winPosDriver'] = '0';
+      // Preview flags saved by older versions are ignored.
       await state.setCarAppearance({
         'paint': 0xff123456,
         'frontWindow': 1.0,
+        'hood': true,
         'reportAt': state.carReportKey,
       });
-      expect(CarLook.of(state).frontWindow, 1);
+      expect(CarLook.of(state).paint, const Color(0xff123456));
+      expect(CarLook.of(state).frontWindow, 0);
+      expect(CarLook.of(state).hood, false);
       final restored = AppState(
         TestClient()..session = {'account': {}, 'phone': '13800000000'},
       )..starting = false;
       await restored.garage.open('test');
       restored.selected = state.selected;
-      restored.status = Map.from(state.status);
-      expect(CarLook.of(restored).frontWindow, 1);
-      restored.status['updateTime'] = 2;
-      expect(CarLook.of(restored).frontWindow, 0);
       expect(CarLook.of(restored).paint, const Color(0xff123456));
       restored.selected = {'vin': 'OTHER'};
       expect(CarLook.of(restored).paint, isNull);
     },
   );
-  testWidgets(
-    'studio window and colour sync without overriding a newer report',
-    (tester) async {
-      final state = AppState(
-        TestClient()..session = {'account': {}, 'phone': '13800000000'},
-      )..starting = false;
-      await state.garage.open('test');
-      await state.reload();
-      state.status['updateTime'] = 1;
-      state.status['climateStatus']['winPosDriver'] = '0';
-      await tester.pumpWidget(MaterialApp(home: CarStudioPage(state: state)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('车窗'));
-      await tester.pumpAndSettle();
-      expect(CarLook.of(state).frontWindow, 1);
-      state.status['updateTime'] = 2;
-      state.status['climateStatus']['winPosDriver'] = '0';
-      await tester.ensureVisible(find.bySemanticsLabel('莫高蓝'));
-      await tester.tap(find.bySemanticsLabel('莫高蓝'));
-      await tester.pumpAndSettle();
-      expect(CarLook.of(state).frontWindow, 0);
-      expect(CarLook.of(state).paint, carPaints['莫高蓝']);
-      await tester.ensureVisible(find.text('跟随车辆状态'));
-      await tester.tap(find.text('跟随车辆状态'));
-      await tester.pumpAndSettle();
-      expect(state.carAppearance, isEmpty);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+
+  test('picture and reminders follow lock, windows, hood and tailgate', () {
+    final s = AppState(TestClient());
+    expect(openParts(s), isEmpty);
+    expect(CarLook.of(s).unlocked, false);
+    s.status = {
+      'drivingSafetyStatus': {
+        'doorLockStatusDriver': '0',
+        'engineHoodOpenStatus': '1',
+        'trunkOpenStatus': '1',
+      },
+      'climateStatus': {'winPosPassenger': '40', 'winPosDriver': '255'},
+    };
+    expect(openParts(s), ['引擎盖', '后备厢', '车窗']);
+    final l = CarLook.of(s);
+    expect([l.unlocked, l.hood, l.trunk, l.frontWindow], [true, true, true, 0]);
+  });
+
+  testWidgets('colour page repaints the home car and can follow again', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = AppState(
+      TestClient()..session = {'account': {}, 'phone': '13800000000'},
+    )..starting = false;
+    await state.garage.open('test');
+    await state.reload();
+    await tester.pumpWidget(MaterialApp(home: CarColorPage(state: state)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('莫高蓝'));
+    await tester.pumpAndSettle();
+    expect(CarLook.of(state).paint, carPaints['莫高蓝']);
+    expect(carColorName(state), '莫高蓝');
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(state.carAppearance, isEmpty);
+    expect(carColorName(state), '跟随车辆');
+    state.selected = {'vin': 'OTHER'};
+    state.notifyListeners();
+    await tester.pumpAndSettle();
+    expect(find.text('车辆已切换'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   test('movement while command record is saving prevents submission', () async {
     final client = CountClient()..session = {'account': {}};
     final store = DelayedCommandStore();
@@ -236,29 +252,6 @@ void main() {
     expect(job.stage, '已取消');
     job.dispose();
   });
-  testWidgets(
-    'first report change before studio input refreshes its local windows',
-    (tester) async {
-      final state = AppState(
-        TestClient()..session = {'account': {}, 'phone': '13800000000'},
-      )..starting = false;
-      await state.garage.open('test');
-      await state.reload();
-      state.status['updateTime'] = 1;
-      state.status['climateStatus']['winPosDriver'] = '0';
-      await tester.pumpWidget(MaterialApp(home: CarStudioPage(state: state)));
-      await tester.pumpAndSettle();
-      state.status['updateTime'] = 2;
-      state.status['climateStatus']['winPosDriver'] = '100';
-      state.notifyListeners();
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.bySemanticsLabel('莫高蓝'));
-      await tester.tap(find.bySemanticsLabel('莫高蓝'));
-      await tester.pumpAndSettle();
-      expect(CarLook.of(state).frontWindow, 1);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
   testWidgets('actual status and appearance preview visual states', (
     tester,
   ) async {
@@ -291,14 +284,10 @@ void main() {
     await review(tester, 'home-unlocked-dark-0.8.2');
     await state.appearance.setMode(ThemeMode.light);
     await tester.pumpAndSettle();
-    await state.setCarAppearance({
-      'frontWindow': 1.0,
-      'rearWindow': 1.0,
-      'reportAt': state.carReportKey,
-    });
+    state.status['climateStatus']['winPosDriver'] = '100';
+    state.notifyListeners();
     await tester.pumpAndSettle();
-    await review(tester, 'home-window-preview-0.8.2');
-    expect(find.text('外观预览'), findsOneWidget);
+    expect(find.text('车窗未关闭'), findsOneWidget);
     expect(CarLook.of(state).frontWindow, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

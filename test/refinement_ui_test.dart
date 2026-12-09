@@ -121,6 +121,22 @@ void main() {
         }
 
         await show(WindowsPage(state: state), 'windows');
+        final tags = [
+          for (final n in ['引擎盖', '主驾', '副驾', '左后', '右后', '车门', '后备厢'])
+            tester.getRect(
+              find.byWidgetPredicate(
+                (w) =>
+                    w is Semantics &&
+                    RegExp('^$n(未知|已)').hasMatch(w.properties.label ?? ''),
+              ),
+            ),
+        ];
+        for (var i = 0; i < tags.length; i++) {
+          for (var j = i + 1; j < tags.length; j++) {
+            expect(tags[i].overlaps(tags[j]), false, reason: '$i $j');
+          }
+        }
+        await tester.ensureVisible(find.text('天窗'));
         await tester.tap(find.text('天窗'));
         await tester.pumpAndSettle();
         expect(find.text('天窗'), findsNWidgets(2));

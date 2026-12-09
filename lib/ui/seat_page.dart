@@ -7,7 +7,7 @@ import 'control_pages.dart';
 import 'design.dart';
 
 enum SeatMode {
-  heat('加热', Icons.local_fire_department_outlined, Color(0xffff7a2f)),
+  heat('加热', Icons.local_fire_department_outlined, Color(0xffff5f1f)),
   vent('通风', Icons.air_rounded, Color(0xff2fb4ff)),
   massage('按摩', Icons.waves_rounded, Color(0xffa678ff));
 
@@ -25,14 +25,21 @@ String? seatTarget(SeatMode mode, int seat) => switch ((mode, seat)) {
   _ => null,
 };
 
-class SeatPage extends StatefulWidget {
+class SeatPage extends StatelessWidget {
   final AppState state;
   const SeatPage({super.key, required this.state});
   @override
-  State<SeatPage> createState() => _SeatPageState();
+  Widget build(BuildContext context) => _SeatBody(state: state);
 }
 
-class _SeatPageState extends State<SeatPage>
+class _SeatBody extends StatefulWidget {
+  final AppState state;
+  const _SeatBody({required this.state});
+  @override
+  State<_SeatBody> createState() => _SeatPageState();
+}
+
+class _SeatPageState extends State<_SeatBody>
     with SingleTickerProviderStateMixin {
   late final pulse = AnimationController(
     vsync: this,
@@ -89,15 +96,10 @@ class _SeatPageState extends State<SeatPage>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Container(
-            height: 330,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28),
-              gradient: const RadialGradient(
-                center: Alignment(0, .1),
-                radius: .95,
-                colors: [Color(0xff303342), Color(0xff14151c)],
-              ),
+          SizedBox(
+            height: (MediaQuery.sizeOf(context).height * .44).clamp(
+              260.0,
+              400.0,
             ),
             child: Row(
               children: [
@@ -113,27 +115,20 @@ class _SeatPageState extends State<SeatPage>
                         behavior: HitTestBehavior.opaque,
                         onTap: () => change(() => seat = s),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 24, 10, 14),
+                          padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
                           child: Column(
                             children: [
                               Expanded(
                                 child: AnimatedOpacity(
                                   duration: const Duration(milliseconds: 200),
-                                  opacity: s == seat ? 1 : .72,
-                                  child: RepaintBoundary(
-                                    child: AnimatedBuilder(
-                                      animation: pulse,
-                                      builder: (_, _) => CustomPaint(
-                                        size: Size.infinite,
-                                        painter: SeatPainter(
-                                          mode: mode,
-                                          level: mode == SeatMode.massage
-                                              ? (s == seat ? 1 : 0)
-                                              : level(s),
-                                          t: pulse.value,
-                                        ),
-                                      ),
-                                    ),
+                                  opacity: s == seat ? 1 : .78,
+                                  child: SeatPicture(
+                                    mode: mode,
+                                    level: mode == SeatMode.massage
+                                        ? (s == seat ? 1 : 0)
+                                        : level(s),
+                                    mirrored: s == 1,
+                                    pulse: pulse,
                                   ),
                                 ),
                               ),
@@ -146,7 +141,8 @@ class _SeatPageState extends State<SeatPage>
                                 ),
                                 decoration: BoxDecoration(
                                   color: s == seat
-                                      ? Colors.white.withValues(alpha: .16)
+                                      ? Theme.of(context).colorScheme.onSurface
+                                            .withValues(alpha: .1)
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
@@ -158,11 +154,7 @@ class _SeatPageState extends State<SeatPage>
                                       : sent[seatTarget(mode, s)] == level(s)
                                       ? '${names[s]} · ${level(s)} 挡'
                                       : '${names[s]} · 预览 ${level(s)} 挡',
-                                  style: type(
-                                    13,
-                                    color: Colors.white,
-                                    weight: FontWeight.w500,
-                                  ),
+                                  style: type(13, weight: FontWeight.w500),
                                 ),
                               ),
                             ],
@@ -318,16 +310,10 @@ class _SeatPageState extends State<SeatPage>
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(vertical: 14),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            color.withValues(alpha: selected ? .16 : 0),
-            Theme.of(context).colorScheme.surfaceContainerLow,
-          ),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            width: 1.5,
-            color: selected ? color : Colors.transparent,
-          ),
+        decoration: premiumSurface(
+          context,
+          radius: 18,
+          accent: selected ? color : null,
         ),
         child: child,
       ),
@@ -335,167 +321,108 @@ class _SeatPageState extends State<SeatPage>
   );
 }
 
-/// Front view of a leather seat in a 100 x 150 box, with the active effect.
-class SeatPainter extends CustomPainter {
+/// The owner's seat, lit from within while the chosen level is above zero.
+class SeatPicture extends StatelessWidget {
+  final SeatMode mode;
+  final int level;
+  final bool mirrored;
+  final Animation<double> pulse;
+  const SeatPicture({
+    super.key,
+    required this.mode,
+    required this.level,
+    required this.mirrored,
+    required this.pulse,
+  });
+  static Widget _image(String name, {Color? color}) => Image.asset(
+    'assets/images/cabin/$name.webp',
+    cacheWidth: 690,
+    fit: BoxFit.fill,
+    color: color,
+    filterQuality: FilterQuality.medium,
+    excludeFromSemantics: true,
+  );
+  @override
+  Widget build(BuildContext context) => Center(
+    child: AspectRatio(
+      aspectRatio: 690 / 1260,
+      child: Transform.flip(
+        flipX: mirrored,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _image(
+              Theme.of(context).brightness == Brightness.dark
+                  ? 'seat'
+                  : 'seat_day',
+            ),
+            AnimatedOpacity(
+              duration: const Duration(milliseconds: 320),
+              opacity: const [0.0, .5, .75, 1.0][level],
+              child: _image('seat_glow', color: mode.color),
+            ),
+            if (level > 0)
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: pulse,
+                  builder: (_, _) =>
+                      CustomPaint(painter: _SeatFx(mode, level, pulse.value)),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _SeatFx extends CustomPainter {
   final SeatMode mode;
   final int level;
   final double t;
-  SeatPainter({required this.mode, required this.level, required this.t});
-
+  _SeatFx(this.mode, this.level, this.t);
   @override
-  void paint(Canvas c, Size size) {
-    final k = math.min(size.width / 104, size.height / 152);
-    c.translate(size.width / 2 - 50 * k, (size.height - 150 * k) / 2);
-    c.scale(k);
-    final color = mode.color;
-    final power = level / 3;
-    if (level > 0) {
-      c.drawOval(
-        const Rect.fromLTWH(14, 24, 72, 112),
-        Paint()
-          ..color = color.withValues(
-            alpha: power * (.34 + .1 * math.sin(t * 2 * math.pi)),
-          )
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16),
-      );
-    }
-    Paint leather(Rect r, List<int> tones) => Paint()
-      ..shader = LinearGradient(
-        colors: [for (final v in tones) Color(v)],
-      ).createShader(r);
-    const outer = [0xff23252f, 0xff5b6072, 0xff474b5b, 0xff5b6072, 0xff23252f];
-    const inner = [0xff3a3d4b, 0xff6e7386, 0xff3a3d4b];
-    final edge = Paint()
+  void paint(Canvas c, Size s) {
+    c.scale(s.width / 690, s.height / 1260);
+    final light = Color.lerp(mode.color, Colors.white, .75)!;
+    Paint line(double a, double w) => Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = .7
-      ..color = const Color(0x66b9c0d6);
-
-    c.drawOval(
-      const Rect.fromLTWH(8, 138, 84, 12),
-      Paint()
-        ..color = const Color(0x99000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-    );
-    final post = Paint()
-      ..color = const Color(0xff9299ac)
-      ..strokeWidth = 2;
-    c.drawLine(const Offset(43, 16), const Offset(43, 28), post);
-    c.drawLine(const Offset(57, 16), const Offset(57, 28), post);
-    const headRect = Rect.fromLTWH(33, 0, 34, 21);
-    final head = RRect.fromRectAndRadius(headRect, const Radius.circular(9));
-    c.drawRRect(head, leather(headRect, outer));
-    c.drawRRect(head, edge);
-
-    final back = Path()
-      ..moveTo(34, 25)
-      ..quadraticBezierTo(50, 21, 66, 25)
-      ..cubicTo(80, 28, 84, 42, 82, 58)
-      ..cubicTo(80, 70, 88, 84, 84, 106)
-      ..quadraticBezierTo(50, 114, 16, 106)
-      ..cubicTo(12, 84, 20, 70, 18, 58)
-      ..cubicTo(16, 42, 20, 28, 34, 25)
-      ..close();
-    c.drawPath(back, leather(back.getBounds(), outer));
-    c.drawPath(back, edge);
-    final panel = Path()
-      ..moveTo(36, 31)
-      ..quadraticBezierTo(50, 28, 64, 31)
-      ..cubicTo(70, 50, 66, 70, 71, 101)
-      ..quadraticBezierTo(50, 106, 29, 101)
-      ..cubicTo(34, 70, 30, 50, 36, 31)
-      ..close();
-    final cushion = Path()
-      ..moveTo(20, 108)
-      ..quadraticBezierTo(50, 102, 80, 108)
-      ..cubicTo(88, 114, 94, 128, 93, 136)
-      ..quadraticBezierTo(92, 145, 80, 145)
-      ..quadraticBezierTo(50, 149, 20, 145)
-      ..quadraticBezierTo(8, 145, 7, 136)
-      ..cubicTo(6, 128, 12, 114, 20, 108)
-      ..close();
-    final pad = Path()
-      ..moveTo(32, 110)
-      ..quadraticBezierTo(50, 107, 68, 110)
-      ..lineTo(75, 139)
-      ..quadraticBezierTo(50, 143, 25, 139)
-      ..close();
-
-    void insert(Path p) {
-      final r = p.getBounds();
-      c.drawPath(p, leather(r, inner));
-      c.save();
-      c.clipPath(p);
-      if (level > 0) {
-        c.drawRect(
-          r,
-          Paint()
-            ..shader = RadialGradient(
-              radius: .8,
-              colors: [
-                color.withValues(alpha: .25 + .55 * power),
-                color.withValues(alpha: .08 + .2 * power),
-              ],
-            ).createShader(r),
-        );
-      }
-      final stitch = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .7
-        ..color = const Color(0x55101118);
-      // Diamond quilting.
-      for (var d = -200.0; d < 260; d += 9) {
-        c.drawLine(Offset(d, r.top), Offset(d + r.height, r.bottom), stitch);
-        c.drawLine(Offset(d, r.top), Offset(d - r.height, r.bottom), stitch);
-      }
-      c.restore();
-      c.drawPath(p, edge);
-    }
-
-    insert(panel);
-    c.drawPath(cushion, leather(cushion.getBounds(), outer));
-    c.drawPath(cushion, edge);
-    insert(pad);
-    if (level > 0) _effect(c, color);
-  }
-
-  void _effect(Canvas c, Color color) {
-    Paint stroke(double alpha) => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
       ..strokeCap = StrokeCap.round
-      ..color = Color.lerp(
-        color,
-        Colors.white,
-        .55,
-      )!.withValues(alpha: alpha.clamp(0, 1));
+      ..strokeWidth = w
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2)
+      ..color = light.withValues(alpha: a.clamp(0, 1));
     switch (mode) {
       case SeatMode.heat:
         for (var i = -1; i <= 1; i++) {
           final rise = (t + (i + 1) / 3) % 1;
-          final y0 = 98 - rise * 34;
-          final p = Path()..moveTo(50.0 + i * 11, y0);
-          for (var j = 1; j <= 12; j++) {
-            p.lineTo(50 + i * 11 + math.sin(j * .9) * 2.4, y0 - j * 2);
+          final y = 800 - rise * 170;
+          final p = Path()..moveTo(425.0 + i * 62, y);
+          for (var j = 1; j <= 18; j++) {
+            p.lineTo(425 + i * 62 + math.sin(j * .62) * 13, y - j * 8);
           }
-          c.drawPath(p, stroke(math.sin(rise * math.pi)));
+          c.drawPath(p, line(math.sin(rise * math.pi) * .9, 7));
         }
       case SeatMode.vent:
-        for (var i = 0; i < 4 + level * 3; i++) {
+        for (var i = 0; i < 6 + level * 4; i++) {
           final go = (t * 1.5 + i * .37) % 1;
-          final from = Offset(50 + ((i * 7) % 26) - 13.0, 44 + (i * 17) % 54.0);
-          final dir = Offset((from.dx - 50) * .5, -10);
+          final from = Offset(330 + (i * 53) % 190, 560 + (i * 89) % 230);
+          final dir = Offset((from.dx - 425) * .5, -90);
           c.drawLine(
             from + dir * go,
-            from + dir * (go + .35),
-            stroke(math.sin(go * math.pi)),
+            from + dir * (go + .4),
+            line(math.sin(go * math.pi) * .9, 6),
           );
         }
       case SeatMode.massage:
-        for (final y in [46.0, 66.0, 86.0]) {
+        for (final y in [570.0, 680.0, 790.0]) {
           for (var i = 0; i < 2; i++) {
-            final grow = (t + i / 2 + y / 60) % 1;
-            for (final dx in [-9.0, 9.0]) {
-              c.drawCircle(Offset(50 + dx, y), 1 + grow * 8, stroke(1 - grow));
+            final grow = (t + i / 2 + y / 400) % 1;
+            for (final dx in [-54.0, 54.0]) {
+              c.drawCircle(
+                Offset(425 + dx, y),
+                6 + grow * 44,
+                line((1 - grow) * .8, 4),
+              );
             }
           }
         }
@@ -503,6 +430,6 @@ class SeatPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(SeatPainter old) =>
-      old.mode != mode || old.level != level || old.t != t;
+  bool shouldRepaint(_SeatFx o) =>
+      o.mode != mode || o.level != level || o.t != t;
 }

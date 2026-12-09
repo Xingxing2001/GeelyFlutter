@@ -1,7 +1,7 @@
 name: xingyue_app
-description: 星越 L 车主客户端
+description: Geely Relay
 publish_to: none
-version: 0.8.2+22
+version: 1.1.2+27
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
@@ -27,9 +27,25 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Barlow
+      fonts:
+        - asset: assets/fonts/Barlow-200.ttf
+          weight: 200
+        - asset: assets/fonts/Barlow-300.ttf
+          weight: 300
+        - asset: assets/fonts/Barlow-400.ttf
+          weight: 400
+        - asset: assets/fonts/Barlow-500.ttf
+          weight: 500
+        - asset: assets/fonts/Barlow-600.ttf
+          weight: 600
   assets:
     - assets/images/car.png
+    - assets/images/logo.png
     - assets/images/car/
+    - assets/images/cabin/
+    - assets/images/turn/
     - assets/images/login-sky.png
     - assets/images/mountain-lake.png
     - assets/connection.json

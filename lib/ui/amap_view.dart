@@ -48,9 +48,7 @@ class AmapViewState extends State<AmapView> {
   }
 
   void applyMapTheme() {
-    controller?.setBackgroundColor(
-      dark ? const Color(0xff191a22) : const Color(0xfff5f6f8),
-    );
+    controller?.setBackgroundColor(const Color(0xfff3f1ec));
     if (ready) {
       controller?.runJavaScript('setMapTheme($dark);').catchError((_) {});
     }
@@ -68,9 +66,7 @@ class AmapViewState extends State<AmapView> {
       late final WebViewController c;
       c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(
-          dark ? const Color(0xff191a22) : const Color(0xfff5f6f8),
-        )
+        ..setBackgroundColor(const Color(0xfff3f1ec))
         ..addJavaScriptChannel(
           'MapBridge',
           onMessageReceived: (m) {
@@ -196,7 +192,7 @@ class AmapViewState extends State<AmapView> {
       if (!ready && error == null)
         Positioned.fill(
           child: ColoredBox(
-            color: Theme.of(c).scaffoldBackgroundColor,
+            color: const Color(0xfff3f1ec),
             child: const _MapSkeleton(),
           ),
         ),
@@ -231,7 +227,7 @@ class _MapSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return CustomPaint(
-      painter: _StreetPainter(colors.surfaceContainerHigh),
+      painter: _StreetPainter(Colors.white),
       child: Center(
         child: Semantics(
           label: '正在加载地图',

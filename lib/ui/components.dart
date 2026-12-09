@@ -3,6 +3,7 @@ import '../models/app_state.dart';
 import 'design.dart';
 import 'app_background.dart';
 export 'feedback.dart';
+export 'kit.dart';
 
 Future<T?> pushPage<T>(BuildContext c, Widget page) =>
     Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => page));
@@ -23,7 +24,7 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Theme.of(context).scaffoldBackgroundColor,
     appBar: AppBar(
-      title: Text(title, style: type(21, weight: FontWeight.w600)),
+      title: Text(title, style: type(19, weight: FontWeight.w600)),
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       surfaceTintColor: Colors.transparent,
       actions: actions,
@@ -44,11 +45,11 @@ class IconBadge extends StatelessWidget {
     height: size,
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(size * .32),
+      borderRadius: BorderRadius.circular(size * .34),
     ),
     child: Icon(
       icon,
-      size: size * .54,
+      size: size * .5,
       color: Theme.of(context).colorScheme.onSurface,
     ),
   );
@@ -60,16 +61,23 @@ class PageHeading extends StatelessWidget {
   const PageHeading(this.title, this.subtitle, {super.key, this.trailing});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(22, 24, 18, 18),
+    padding: EdgeInsets.fromLTRB(
+      22,
+      MediaQuery.paddingOf(context).top + 18,
+      18,
+      18,
+    ),
     child: Row(
       children: [
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: type(28, weight: FontWeight.w600)),
-              const SizedBox(height: 7),
-              Text(subtitle, style: type(12, color: mutedOf(context))),
+              Text(title, style: type(30, weight: FontWeight.w600)),
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(height: 7),
+                Text(subtitle, style: type(13, color: mutedOf(context))),
+              ],
             ],
           ),
         ),
@@ -128,10 +136,7 @@ class InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(14),
-    ),
+    decoration: premiumSurface(context, radius: 16),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

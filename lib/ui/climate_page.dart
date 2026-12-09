@@ -1,8 +1,8 @@
-import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/app_state.dart';
 import '../models/control_command.dart';
+import 'climate_scene.dart';
 import 'components.dart';
 import 'control_pages.dart';
 import 'design.dart';
@@ -10,223 +10,339 @@ import 'seat_page.dart';
 
 const climateMin = 15.5, climateMax = 28.5;
 
+double snapTemp(double v) =>
+    ((v * 2).round() / 2).clamp(climateMin, climateMax).toDouble();
+
 /// 0 is coldest, 1 is warmest.
 double warmth(double temp) =>
     ((temp - climateMin) / (climateMax - climateMin)).clamp(0, 1);
 Color warmthColor(double w) => w < .5
-    ? Color.lerp(const Color(0xff1f8bff), const Color(0xff2fc6c0), w * 2)!
-    : Color.lerp(const Color(0xff2fc6c0), const Color(0xffff7336), w * 2 - 1)!;
+    ? Color.lerp(const Color(0xff3d8bff), const Color(0xffcfe2ee), w * 2)!
+    : Color.lerp(const Color(0xffcfe2ee), const Color(0xffff8140), w * 2 - 1)!;
 
-class ClimatePage extends StatefulWidget {
+class ClimatePage extends StatelessWidget {
   final AppState state;
   const ClimatePage({super.key, required this.state});
   @override
-  State<ClimatePage> createState() => _ClimateState();
+  Widget build(BuildContext context) => _ClimateBody(state: state);
 }
 
-class _ClimateState extends State<ClimatePage> {
+class _ClimateBody extends StatefulWidget {
+  final AppState state;
+  const _ClimateBody({required this.state});
+  @override
+  State<_ClimateBody> createState() => _ClimateState();
+}
+
+class _ClimateState extends State<_ClimateBody>
+    with SingleTickerProviderStateMixin {
+  final ruler = GlobalKey<TempRulerState>();
   double temp = 24;
   int duration = 15;
+  bool sending = false;
 
+  /// Air moves briefly after a change, then rests. Never loops.
+  late final air = AnimationController.unbounded(vsync: this);
+  double airEnd = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (airEnd == 0) blow();
+  }
+
+  void blow() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    airEnd = air.value + 1.8;
+    air.animateTo(airEnd, duration: const Duration(milliseconds: 3800));
+  }
+
+  @override
+  void dispose() {
+    air.dispose();
+    super.dispose();
+  }
+
+  /// Buttons outrank a glide still in progress.
   void set(double v) {
-    final next = ((v * 2).round() / 2).clamp(climateMin, climateMax).toDouble();
+    ruler.currentState?.settle(snapTemp(v));
+    change(v);
+  }
+
+  void change(double v) {
+    final next = snapTemp(v);
     if (next == temp) return;
     HapticFeedback.selectionClick();
     setState(() => temp = next);
+    blow();
+  }
+
+  Future<void> send(bool on) async {
+    if (sending) return;
+    sending = true;
+    // What is on screen now is what gets sent.
+    ruler.currentState?.settle(temp);
+    try {
+      await runControl(
+        context,
+        widget.state,
+        ControlCommand.climate(on, temp, duration),
+      );
+    } finally {
+      sending = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) =>
-      StateView(state: widget.state, builder: (context) => _page(context));
+      StateView(state: widget.state, builder: _page);
+
   Widget _page(BuildContext context) {
-    final color = warmthColor(warmth(temp));
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final width = MediaQuery.sizeOf(context).width;
+    // Short screens keep the controls; the picture gives way.
+    final height = (width / CockpitScene.aspect).clamp(
+      120.0,
+      MediaQuery.sizeOf(context).height * .36,
+    );
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: Text('空调', style: type(21, weight: FontWeight.w600)),
+        scrolledUnderElevation: 0,
+        title: Text('空调', style: type(19, weight: FontWeight.w600)),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: widget.state.remoteBlocked
-                      ? null
-                      : () => runControl(
-                          context,
-                          widget.state,
-                          ControlCommand.climate(false, temp, duration),
-                        ),
-                  icon: const Icon(Icons.power_settings_new_rounded, size: 20),
-                  label: const Text('关闭'),
+      bottomNavigationBar: _actions(context),
+      body: ListView(
+        clipBehavior: Clip.none,
+        padding: EdgeInsets.fromLTRB(
+          20,
+          MediaQuery.paddingOf(context).top + kToolbarHeight - 14,
+          20,
+          12,
+        ),
+        children: [
+          SizedBox(
+            height: height,
+            child: OverflowBox(
+              maxWidth: width,
+              maxHeight: double.infinity,
+              alignment: Alignment.center,
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  width: width,
+                  child: CockpitScene(
+                    air: warmthColor(warmth(temp)),
+                    flow: air,
+                    strength: () => ((airEnd - air.value) / .4).clamp(0.0, 1.0),
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 2,
-                child: FilledButton(
-                  onPressed: widget.state.remoteBlocked
-                      ? null
-                      : () => runControl(
-                          context,
-                          widget.state,
-                          ControlCommand.climate(true, temp, duration),
-                        ),
-                  child: Text('开启 ${temp.toStringAsFixed(1)}°'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      body: AnimatedContainer(
-        duration: const Duration(milliseconds: 350),
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -.42),
-            radius: 1.05,
-            colors: [
-              Color.alphaBlend(color.withValues(alpha: dark ? .30 : .22), bg),
-              bg,
-            ],
-          ),
-        ),
-        child: StateView(
-          state: widget.state,
-          builder: (context) => ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.paddingOf(context).top + 8,
-              20,
-              20,
             ),
+          ),
+          Center(child: _status(context)),
+          const SizedBox(height: 6),
+          Row(
             children: [
-              Center(
-                child: Text(
-                  '车内 ${widget.state.value('climateStatus', 'interiorTemp')}°',
-                  style: type(14, color: colors.onSurfaceVariant),
-                ),
-              ),
-              const SizedBox(height: 8),
-              // The buttons sit in the gap of the dial and must stay on top.
-              SizedBox(
-                height: 326,
-                child: Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    TempDial(value: temp, onChanged: set),
-                    Positioned(
-                      bottom: 0,
-                      child: Row(
-                        children: [
-                          _step(
-                            '降低温度',
-                            Icons.remove_rounded,
-                            () => set(temp - .5),
+              _step('降低温度', Icons.remove_rounded, temp - .5),
+              Expanded(
+                child: ExcludeSemantics(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          temp.toStringAsFixed(1),
+                          style: type(
+                            86,
+                            weight: FontWeight.w200,
+                          ).copyWith(letterSpacing: -3, height: 1.1),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16, left: 4),
+                          child: Text(
+                            '°C',
+                            style: type(20, color: colors.onSurfaceVariant),
                           ),
-                          const SizedBox(width: 56),
-                          _step(
-                            '升高温度',
-                            Icons.add_rounded,
-                            () => set(temp + .5),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  _preset('强冷', 'climate', climateMin),
-                  const SizedBox(width: 10),
-                  _preset('舒适', 'seat', 24),
-                  const SizedBox(width: 10),
-                  _preset('强热', 'heat', climateMax),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SoftCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('运行时长', style: type(14, color: mutedOf(context))),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHigh,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Row(
-                        children: [
-                          for (final n in [10, 15, 20])
-                            Expanded(child: _segment(n)),
-                        ],
-                      ),
-                    ),
-                  ],
+              _step('升高温度', Icons.add_rounded, temp + .5),
+            ],
+          ),
+          const SizedBox(height: 4),
+          TempRuler(key: ruler, value: temp, onChanged: change),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              _preset('强冷', Icons.ac_unit_rounded, climateMin),
+              const SizedBox(width: 10),
+              _preset('舒适', Icons.spa_outlined, 24),
+              const SizedBox(width: 10),
+              _preset('强热', Icons.wb_sunny_outlined, climateMax),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SoftCard(
+            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+            child: Row(
+              children: [
+                Text('时长', style: type(14, color: colors.onSurfaceVariant)),
+                const SizedBox(width: 16),
+                for (final n in [10, 15, 20]) Expanded(child: _segment(n)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _link(
+                  '座椅',
+                  '加热 · 通风',
+                  Icons.airline_seat_recline_extra_rounded,
+                  () => pushPage(context, SeatPage(state: widget.state)),
                 ),
               ),
-              const SizedBox(height: 12),
-              SoftCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const IconBadge(
-                        Icons.airline_seat_recline_extra_rounded,
-                      ),
-                      title: const Text('座椅'),
-                      subtitle: const Text('加热 · 通风'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          pushPage(context, SeatPage(state: widget.state)),
-                    ),
-                    const Divider(height: 1, indent: 70),
-                    ListTile(
-                      leading: const IconBadge(Icons.air_rounded),
-                      title: const Text('座舱通风'),
-                      subtitle: const Text('快速换气'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: widget.state.remoteBlocked
-                          ? null
-                          : () => runControl(
-                              context,
-                              widget.state,
-                              ControlCommand.ventilation(true),
-                            ),
-                    ),
-                  ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: _link(
+                  '座舱通风',
+                  '快速换气',
+                  Icons.air_rounded,
+                  widget.state.remoteBlocked
+                      ? null
+                      : () => runControl(
+                          context,
+                          widget.state,
+                          ControlCommand.ventilation(true),
+                        ),
                 ),
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _status(BuildContext context) {
+    final reading = widget.state.value('climateStatus', 'interiorTemp');
+    final inside = double.tryParse(reading);
+    final text = inside == null
+        ? '车内温度待同步'
+        : inside - temp > .4
+        ? '车内 $reading°　降温至'
+        : temp - inside > .4
+        ? '车内 $reading°　升温至'
+        : '车内 $reading°　保持在';
+    final raw = widget.state.status['climateStatus'];
+    final green = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xff3fd6a0)
+        : const Color(0xff0b7f59);
+    final running =
+        raw is Map &&
+        ['1', 'true'].contains('${raw['preClimateActive']}'.toLowerCase());
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (running) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: green, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 7),
+          Text('运行中　', style: type(14, color: green)),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            style: type(
+              14,
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: .72),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _actions(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final blocked = widget.state.remoteBlocked;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.state.isDriving)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  '车辆行驶中，暂不可操作',
+                  style: type(12, color: colors.onSurfaceVariant),
+                ),
+              ),
+            Row(
+              children: [
+                IconButton.filled(
+                  tooltip: '关闭空调',
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.surfaceContainerHigh,
+                    foregroundColor: colors.onSurface,
+                    fixedSize: const Size(58, 58),
+                  ),
+                  onPressed: blocked ? null : () => send(false),
+                  icon: const Icon(Icons.power_settings_new_rounded),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(58),
+                    ),
+                    onPressed: blocked ? null : () => send(true),
+                    child: Text(
+                      '开启空调 ${temp.toStringAsFixed(1)}° · $duration 分钟',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _step(String label, IconData icon, VoidCallback f) =>
-      IconButton.filled(
-        tooltip: label,
-        style: IconButton.styleFrom(
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          fixedSize: const Size(56, 56),
-        ),
-        onPressed: f,
-        icon: Icon(icon, size: 26),
-      );
+  Widget _step(String label, IconData icon, double to) => IconButton(
+    tooltip: label,
+    style: IconButton.styleFrom(
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+      disabledBackgroundColor: Theme.of(
+        context,
+      ).colorScheme.surfaceContainerHigh.withValues(alpha: .45),
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      fixedSize: const Size(56, 56),
+    ),
+    onPressed: to < climateMin || to > climateMax ? null : () => set(to),
+    icon: Icon(icon, size: 24),
+  );
 
-  Widget _preset(String label, String icon, double value) {
+  Widget _preset(String label, IconData icon, double value) {
     final on = temp == value;
     final color = warmthColor(warmth(value));
     return Expanded(
@@ -236,159 +352,39 @@ class _ClimateState extends State<ClimatePage> {
         label: '$label ${value.toStringAsFixed(1)} 度',
         excludeSemantics: true,
         onTap: () => set(value),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => set(value),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(
-                color.withValues(alpha: on ? .18 : 0),
-                Theme.of(context).colorScheme.surfaceContainerLow,
+        child: PressScale(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => set(value),
+            child: DecoratedBox(
+              decoration: premiumSurface(
+                context,
+                radius: 18,
+                accent: !on
+                    ? null
+                    : Theme.of(context).brightness == Brightness.dark
+                    ? color
+                    : Color.lerp(color, Colors.black, .2),
               ),
-              border: Border.all(
-                width: 1.5,
-                color: on ? color : Colors.transparent,
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              children: [
-                LineIcon(icon, size: 26, color: on ? color : mutedOf(context)),
-                const SizedBox(height: 8),
-                Text(label, style: type(14, weight: FontWeight.w500)),
-                const SizedBox(height: 3),
-                Text(
-                  '${value.toStringAsFixed(1)}°',
-                  style: type(12, color: mutedOf(context)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 6,
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _segment(int n) {
-    final on = duration == n;
-    return Semantics(
-      button: true,
-      selected: on,
-      label: '$n 分钟',
-      excludeSemantics: true,
-      onTap: () => setState(() => duration = n),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => duration = n),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: on ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Text(
-            '$n 分钟',
-            style: type(
-              14,
-              color: on ? Colors.white : null,
-              weight: on ? FontWeight.w600 : FontWeight.w400,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Circular thermostat. Drag anywhere on the ring.
-class TempDial extends StatelessWidget {
-  final double value;
-  final ValueChanged<double> onChanged;
-  const TempDial({super.key, required this.value, required this.onChanged});
-  static const size = 300.0;
-  static const start = math.pi * .75, sweep = math.pi * 1.5;
-
-  /// Null in the gap at the bottom or near the centre.
-  static double? valueAt(Offset p) {
-    final d = p - const Offset(size / 2, size / 2);
-    if (d.distance < 64) return null;
-    var a = (d.direction - start) % (2 * math.pi);
-    if (a < 0) a += 2 * math.pi;
-    if (a > sweep) return null;
-    return climateMin + (climateMax - climateMin) * a / sweep;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    void drag(Offset p) {
-      final v = valueAt(p);
-      // Ignore jumps across the gap between coldest and warmest.
-      if (v != null && (v - value).abs() < 6) onChanged(v);
-    }
-
-    void tap(Offset p) {
-      final v = valueAt(p);
-      if (v != null && (p - const Offset(150, 150)).distance > 96) onChanged(v);
-    }
-
-    final text = '${value.toStringAsFixed(1)} 度';
-    return Semantics(
-      slider: true,
-      label: '目标温度',
-      value: text,
-      increasedValue:
-          '${math.min(climateMax, value + .5).toStringAsFixed(1)} 度',
-      decreasedValue:
-          '${math.max(climateMin, value - .5).toStringAsFixed(1)} 度',
-      onIncrease: () => onChanged(value + .5),
-      onDecrease: () => onChanged(value - .5),
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapUp: (d) => tap(d.localPosition),
-        onHorizontalDragUpdate: (d) => drag(d.localPosition),
-        // Both axes, so the list does not scroll while turning the dial.
-        onVerticalDragUpdate: (d) => drag(d.localPosition),
-        child: SizedBox.square(
-          dimension: size,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: value),
-            duration: const Duration(milliseconds: 160),
-            builder: (context, v, child) => CustomPaint(
-              painter: _DialPainter(
-                v,
-                dark: Theme.of(context).brightness == Brightness.dark,
-              ),
-              child: child,
-            ),
-            child: Center(
-              child: SizedBox(
-                width: 170,
-                height: 120,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Column(
+                  child: Row(
                     children: [
-                      Text(
-                        '${value.toStringAsFixed(1)}°',
-                        style: type(68, weight: FontWeight.w300),
+                      Icon(
+                        icon,
+                        size: 19,
+                        // Pale mid tones need depth on white.
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? color
+                            : Color.lerp(color, Colors.black, .32),
                       ),
-                      Text(
-                        value < 20
-                            ? '制冷'
-                            : value > 26
-                            ? '制热'
-                            : '舒适',
-                        style: type(
-                          15,
-                          color: mutedOf(context),
-                          weight: FontWeight.w500,
-                        ),
-                      ),
+                      const SizedBox(width: 7),
+                      Text(label, style: type(14, weight: FontWeight.w500)),
                     ],
                   ),
                 ),
@@ -399,99 +395,287 @@ class TempDial extends StatelessWidget {
       ),
     );
   }
+
+  Widget _segment(int n) {
+    final on = duration == n;
+    final colors = Theme.of(context).colorScheme;
+    void tap() => setState(() => duration = n);
+    return Semantics(
+      button: true,
+      selected: on,
+      label: '$n 分钟',
+      excludeSemantics: true,
+      onTap: tap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+          decoration: BoxDecoration(
+            color: colors.onSurface.withValues(alpha: on ? 1 : 0),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '$n 分钟',
+              style: type(
+                14,
+                color: on ? colors.surface : colors.onSurfaceVariant,
+                weight: on ? FontWeight.w600 : FontWeight.w400,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _link(String title, String sub, IconData icon, VoidCallback? f) =>
+      Opacity(
+        opacity: f == null ? .4 : 1,
+        child: PressScale(
+          enabled: f != null,
+          child: SoftCard(
+            padding: EdgeInsets.zero,
+            child: InkWell(
+              onTap: f,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    IconBadge(icon),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(title, style: type(14, weight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          Text(sub, style: type(12, color: mutedOf(context))),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
-class _DialPainter extends CustomPainter {
+/// Horizontal scale that slides under a fixed pointer. One tick per half degree.
+class TempRuler extends StatefulWidget {
   final double value;
-  final bool dark;
-  _DialPainter(this.value, {required this.dark});
+  final ValueChanged<double> onChanged;
+  const TempRuler({super.key, required this.value, required this.onChanged});
+  static const tick = 15.0;
   @override
-  void paint(Canvas c, Size s) {
-    const start = TempDial.start, sweep = TempDial.sweep;
-    final o = s.center(Offset.zero);
-    final w = warmth(value), color = warmthColor(w);
-    Offset at(double a, double r) => o + Offset(math.cos(a), math.sin(a)) * r;
-    // Glass disc.
-    final disc = Rect.fromCircle(center: o, radius: 96);
-    c.drawOval(
-      disc.inflate(6),
-      Paint()
-        ..color = color.withValues(alpha: .35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 22),
-    );
-    c.drawOval(
-      disc,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: dark
-              ? const [Color(0xff343744), Color(0xff181920)]
-              : const [Colors.white, Color(0xffe6eaf1)],
-        ).createShader(disc),
-    );
-    c.drawOval(
-      disc,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = Colors.white.withValues(alpha: dark ? .10 : .8),
-    );
-    // One tick per half degree.
-    const n = 26;
-    for (var i = 0; i <= n; i++) {
-      final t = i / n, on = t <= w + .001, a = start + sweep * t;
-      c.drawLine(
-        at(a, i.isEven ? 139 : 142),
-        at(a, 147),
-        Paint()
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..color = on
-              ? warmthColor(t)
-              : (dark ? const Color(0xff484c5b) : const Color(0xffb6bdc9)),
-      );
+  State<TempRuler> createState() => TempRulerState();
+}
+
+class TempRulerState extends State<TempRuler>
+    with SingleTickerProviderStateMixin {
+  late final pos = AnimationController.unbounded(
+    vsync: this,
+    value: widget.value,
+  )..addListener(report);
+
+  /// True while the finger, or the glide it started, is driving the value.
+  bool own = false;
+
+  /// Drop any drag or glide and rest at [value].
+  void settle(double value) {
+    pos.stop();
+    glide(value, mine: false);
+  }
+
+  void report() {
+    if (own && snapTemp(pos.value) != widget.value) {
+      widget.onChanged(pos.value);
     }
-    final ring = Rect.fromCircle(center: o, radius: 122);
-    Paint band() => Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 18
-      ..strokeCap = StrokeCap.round;
-    c.drawArc(
-      ring,
-      start,
-      sweep,
-      false,
-      band()..color = dark ? const Color(0xff2c2f3b) : const Color(0xffdde2ea),
-    );
-    if (w > 0) {
-      c.drawArc(
-        ring,
-        start,
-        sweep * w,
-        false,
-        band()
-          ..shader = SweepGradient(
-            endAngle: sweep,
-            colors: [for (var i = 0; i <= 4; i++) warmthColor(i / 4)],
-            // Leave room so the round cap does not wrap to the last colour.
-            transform: const GradientRotation(start - .001),
-          ).createShader(ring),
-      );
-      c.drawCircle(at(start, 122), 9, Paint()..color = warmthColor(0));
-    }
-    final knob = at(start + sweep * w, 122);
-    c.drawCircle(
-      knob,
-      18,
-      Paint()
-        ..color = color.withValues(alpha: .7)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-    );
-    c.drawCircle(knob, 14, Paint()..color = Colors.white);
-    c.drawCircle(knob, 6, Paint()..color = color);
+  }
+
+  void nudge(double by) {
+    final next = snapTemp(widget.value + by);
+    settle(next);
+    widget.onChanged(next);
+  }
+
+  void glide(double to, {required bool mine}) {
+    own = mine;
+    final end = snapTemp(to);
+    pos
+        .animateTo(
+          end,
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+          if (mounted && mine) own = false;
+        });
   }
 
   @override
-  bool shouldRepaint(_DialPainter old) =>
-      old.value != value || old.dark != dark;
+  void didUpdateWidget(TempRuler oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Anything the ruler did not report itself, a button say, takes over.
+    if (widget.value != oldWidget.value &&
+        widget.value != snapTemp(pos.value)) {
+      glide(widget.value, mine: false);
+    }
+  }
+
+  @override
+  void dispose() {
+    pos.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    String text(double v) => '${snapTemp(v).toStringAsFixed(1)} 度';
+    return Semantics(
+      slider: true,
+      label: '目标温度',
+      value: text(widget.value),
+      increasedValue: text(widget.value + .5),
+      decreasedValue: text(widget.value - .5),
+      onIncrease: () => nudge(.5),
+      onDecrease: () => nudge(-.5),
+      excludeSemantics: true,
+      child: LayoutBuilder(
+        builder: (context, box) => GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (d) => glide(
+            pos.value +
+                (d.localPosition.dx - box.maxWidth / 2) / TempRuler.tick / 2,
+            mine: true,
+          ),
+          onHorizontalDragStart: (_) {
+            pos.stop();
+            own = true;
+          },
+          onHorizontalDragUpdate: (d) {
+            if (!own) return;
+            pos.value = (pos.value - d.delta.dx / TempRuler.tick / 2).clamp(
+              climateMin,
+              climateMax,
+            );
+          },
+          onHorizontalDragEnd: (d) {
+            if (!own) return;
+            glide(pos.value - d.velocity.pixelsPerSecond.dx / 900, mine: true);
+          },
+          child: SizedBox(
+            height: 88,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _RulerPainter(
+                pos,
+                ink: Theme.of(context).colorScheme.onSurface,
+                muted: Theme.of(context).colorScheme.onSurfaceVariant,
+                family: DefaultTextStyle.of(context).style.fontFamily,
+                scaler: MediaQuery.textScalerOf(context),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RulerPainter extends CustomPainter {
+  final Animation<double> pos;
+  final Color ink, muted;
+  final String? family;
+  final TextScaler scaler;
+  _RulerPainter(
+    this.pos, {
+    required this.ink,
+    required this.muted,
+    required this.family,
+    required this.scaler,
+  }) : super(repaint: pos);
+
+  /// Pale mid tones need depth on a light page.
+  Color tone(double v) {
+    final color = warmthColor(warmth(v));
+    return ink.computeLuminance() > .5
+        ? color
+        : Color.lerp(color, Colors.black, .32)!;
+  }
+
+  @override
+  void paint(Canvas c, Size s) {
+    c.clipRect(Offset.zero & s);
+    c.translate(0, 13);
+    final mid = s.width / 2;
+    for (var v = climateMin; v <= climateMax; v += .5) {
+      final x = mid + (v - pos.value) * 2 * TempRuler.tick;
+      if (x < -20 || x > s.width + 20) continue;
+      final edge = (1 - (x - mid).abs() / mid).clamp(0.0, 1.0);
+      final fade = (edge / .14).clamp(0.0, 1.0);
+      final near = (1 - (x - mid).abs() / 52).clamp(0.0, 1.0);
+      final whole = v == v.roundToDouble();
+      final color = tone(v);
+      final h = (whole ? 18.0 : 11.0) + 14 * near;
+      c.drawLine(
+        Offset(x, 36 - h),
+        Offset(x, 36),
+        Paint()
+          ..strokeWidth = whole ? 2.2 : 1.6
+          ..strokeCap = StrokeCap.round
+          ..color = Color.lerp(
+            muted,
+            color,
+            .35 + .65 * near,
+          )!.withValues(alpha: fade * (whole ? 1 : .7)),
+      );
+      if (whole && v.toInt().isEven && near < .35) {
+        final p = TextPainter(
+          text: TextSpan(
+            text: '${v.toInt()}',
+            style: TextStyle(
+              fontFamily: family,
+              fontSize: 12,
+              color: muted.withValues(alpha: fade),
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        )..layout();
+        p.paint(c, Offset(x - p.width / 2, 48));
+        p.dispose();
+      }
+    }
+    final color = tone(pos.value);
+    c.drawLine(
+      Offset(mid, 3),
+      Offset(mid, 44),
+      Paint()
+        ..strokeWidth = 9
+        ..strokeCap = StrokeCap.round
+        ..color = color.withValues(alpha: .55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    c.drawLine(
+      Offset(mid, 2),
+      Offset(mid, 46),
+      Paint()
+        ..strokeWidth = 3.4
+        ..strokeCap = StrokeCap.round
+        ..color = ink,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RulerPainter o) =>
+      o.ink != ink || o.muted != muted || o.scaler != scaler || o.pos != pos;
 }

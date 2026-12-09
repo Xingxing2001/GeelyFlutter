@@ -86,43 +86,69 @@ class _RecordsState extends State<RecordsPage> {
           0,
           (s, r) => s + ((r['liters'] as num?)?.toDouble() ?? 0),
         );
+        String n(dynamic v, [int d = 1]) =>
+            v is num && v.isFinite ? v.toStringAsFixed(d) : '—';
         return ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
           children: [
             SoftCard(
+              padding: const EdgeInsets.all(22),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '累计${widget.fuel ? '加油' : '支出'}',
-                    style: type(13, color: mutedOf(c)),
+                    style: type(14, color: mutedOf(c)),
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    '¥ ${total.toStringAsFixed(2)}',
-                    style: type(36, weight: FontWeight.w400),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    widget.fuel
-                        ? '${rows.length} 次 · ${liters.toStringAsFixed(1)} L'
-                        : '${rows.length} 笔记录',
-                    style: type(12, color: mutedOf(c)),
+                  const SizedBox(height: 8),
+                  Figure(money(total), '', size: 44, weight: FontWeight.w300),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      for (final (v, u, l)
+                          in widget.fuel
+                              ? [
+                                  ('${rows.length}', '次', '加油次数'),
+                                  (liters.toStringAsFixed(1), 'L', '加油量'),
+                                  (
+                                    liters > 0 ? n(total / liters, 2) : '—',
+                                    '元/L',
+                                    '平均油价',
+                                  ),
+                                ]
+                              : [
+                                  ('${rows.length}', '笔', '记录'),
+                                  (n(stats['lPer100']), 'L/100km', '实测油耗'),
+                                  (n(stats['costPer100']), '元', '百公里油费'),
+                                ])
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Figure(v, u, size: 19),
+                              const SizedBox(height: 5),
+                              Text(l, style: type(12, color: mutedOf(c))),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
             if (widget.fuel)
               for (final event in widget.state.garage.fuelEvents(
                 widget.state.vin,
               ))
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.only(top: 12),
                   child: SoftCard(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.local_gas_station_outlined),
+                      leading: const IconBadge(
+                        Icons.local_gas_station_outlined,
+                      ),
                       title: const Text('有一笔加油待补录'),
                       subtitle: Text(displayTime(event['reportAt'])),
                       trailing: TextButton(
@@ -132,63 +158,96 @@ class _RecordsState extends State<RecordsPage> {
                     ),
                   ),
                 ),
-            if (!widget.fuel) ...[
-              SoftCard(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _stat(c, '实测油耗', stats['lPer100'], 'L/100km'),
-                    ),
-                    Expanded(
-                      child: _stat(c, '百公里油费', stats['costPer100'], '元'),
-                    ),
-                  ],
-                ),
+            if (rows.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              LedgerCharts(
+                fuel: fuelRows,
+                expenses: widget.fuel ? const [] : expenseRows,
               ),
-              const SizedBox(height: 14),
-              LedgerCharts(fuel: fuelRows, expenses: expenseRows),
-              const SizedBox(height: 18),
             ],
-            if (rows.isEmpty) const EmptyView('还没有记录', '添加第一笔，建立自己的用车账本。'),
-            for (final row in rows)
+            if (rows.isEmpty)
+              EmptyView(
+                '还没有记录',
+                widget.fuel ? '记下第一次加油，开始统计真实油耗' : '记下第一笔，建立自己的用车账本',
+                icon: widget.fuel
+                    ? Icons.local_gas_station_outlined
+                    : Icons.account_balance_wallet_outlined,
+              ),
+            for (final (i, row) in rows.indexed) ...[
+              if (i == 0 || _month(rows[i - 1]) != _month(row))
+                SectionTitle(
+                  _month(row),
+                  detail: money(
+                    rows
+                        .where((r) => _month(r) == _month(row))
+                        .fold(
+                          0.0,
+                          (a, r) =>
+                              a + ((r['amount'] as num?)?.toDouble() ?? 0),
+                        ),
+                  ),
+                ),
               Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: SoftCard(
                   padding: EdgeInsets.zero,
-                  child: ListTile(
-                    leading: IconBadge(
-                      widget.fuel
-                          ? Icons.local_gas_station_outlined
-                          : Icons.receipt_long_outlined,
-                    ),
-                    title: Text('${row['category'] ?? '加油'}'),
-                    subtitle: Text(
-                      '${displayTime(row['time'])}\n${row['note'] ?? ''}',
-                    ),
-                    trailing: Text(
-                      '¥ ${(row['amount'] as num).toStringAsFixed(2)}',
-                      style: type(18, weight: FontWeight.w500),
-                    ),
+                  child: InkWell(
                     onTap: () => edit(c, row: row),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          IconBadge(
+                            expenseIcon('${row['category'] ?? '加油'}'),
+                            size: 44,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${row['category'] ?? '加油'}',
+                                  style: type(16, weight: FontWeight.w500),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  [
+                                    displayTime(row['time']).split(' ').first,
+                                    if (row['liters'] is num)
+                                      '${n(row['liters'])} L',
+                                    if ('${row['note'] ?? ''}'.isNotEmpty)
+                                      '${row['note']}',
+                                  ].join(' · '),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: type(12, color: mutedOf(c)),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            money((row['amount'] as num?) ?? 0),
+                            style: type(18, weight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
+            ],
           ],
         );
       },
     ),
   );
-  Widget _stat(BuildContext c, String title, dynamic v, String unit) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        '${v is num ? v.toStringAsFixed(1) : '—'} $unit',
-        style: type(18, weight: FontWeight.w500),
-      ),
-      const SizedBox(height: 7),
-      Text(title, style: type(11, color: mutedOf(c))),
-    ],
-  );
+  static String _month(Map<String, dynamic> r) {
+    final d = fuelTime(r['time']);
+    return d == null ? '时间未知' : '${d.year}年${d.month}月';
+  }
+
   Future<void> edit(
     BuildContext c, {
     Map<String, dynamic>? row,

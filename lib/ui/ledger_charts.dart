@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/geely_client.dart';
 import '../models/fuel_ledger.dart';
 import 'design.dart';
+import 'kit.dart';
 
 class LedgerCharts extends StatefulWidget {
   final List<Json> fuel, expenses;
@@ -29,7 +30,6 @@ class _LedgerChartsState extends State<LedgerCharts> {
               .fold(0.0, (v, r) => v + (fuelNumber(r['amount']) ?? 0)),
         )
         .toList();
-    final max = values.reduce((a, b) => a > b ? a : b);
     final intervals = FuelLedger.intervals(widget.fuel);
     final peak = intervals.fold(
       1.0,
@@ -39,6 +39,7 @@ class _LedgerChartsState extends State<LedgerCharts> {
     return Column(
       children: [
         SoftCard(
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -49,73 +50,31 @@ class _LedgerChartsState extends State<LedgerCharts> {
                   Text('近6个月', style: type(11, color: mutedOf(c))),
                 ],
               ),
-              const SizedBox(height: 12),
-              Text(
-                '${months[selected].year}年${months[selected].month}月 · ¥${values[selected].toStringAsFixed(2)}',
-                style: type(13, color: mutedOf(c)),
+              const SizedBox(height: 10),
+              Figure(
+                money(values[selected]),
+                '${months[selected].month}月',
+                size: 26,
               ),
               const SizedBox(height: 18),
-              SizedBox(
-                height: 142,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < 6; i++)
-                      Expanded(
-                        child: Semantics(
-                          button: true,
-                          label:
-                              '${months[i].month}月支出${values[i].toStringAsFixed(2)}元',
-                          child: InkWell(
-                            onTap: () => setState(() => selected = i),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 5,
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      values[i] == 0
-                                          ? '0'
-                                          : values[i].toStringAsFixed(0),
-                                      style: type(9, color: mutedOf(c)),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    height: max == 0
-                                        ? 3
-                                        : 3 + values[i] / max * 90,
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(c).colorScheme.primary
-                                          .withValues(
-                                            alpha: selected == i ? 1 : .3,
-                                          ),
-                                      borderRadius: BorderRadius.circular(5),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    '${months[i].month}月',
-                                    style: type(10, color: mutedOf(c)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+              Bars(
+                values: values,
+                labels: [for (final m in months) '${m.month}月'],
+                selected: selected,
+                onSelect: (i) => setState(() => selected = i),
+                semantic: (i) =>
+                    '${months[i].month}月支出${values[i].toStringAsFixed(2)}元',
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
+        if (widget.expenses.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _breakdown(c),
+        ],
+        const SizedBox(height: 12),
         SoftCard(
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -168,4 +127,127 @@ class _LedgerChartsState extends State<LedgerCharts> {
       ],
     );
   }
+
+  Widget _breakdown(BuildContext c) {
+    final sums = <String, double>{};
+    for (final r in [...widget.fuel, ...widget.expenses]) {
+      final k = '${r['category'] ?? '加油'}';
+      sums[k] = (sums[k] ?? 0) + (fuelNumber(r['amount']) ?? 0);
+    }
+    final rows = sums.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final total = rows.fold(0.0, (a, e) => a + e.value);
+    if (total <= 0) return const SizedBox();
+    // Largest remainder, so the shares add up to 100.
+    final exact = [for (final e in rows) e.value / total * 100];
+    final share = [for (final x in exact) x.floor()];
+    final order = [for (var i = 0; i < rows.length; i++) i]
+      ..sort((a, b) => (exact[b] % 1).compareTo(exact[a] % 1));
+    for (
+      var i = 0, left = 100 - share.fold(0, (a, b) => a + b);
+      i < left;
+      i++
+    ) {
+      share[order[i % order.length]]++;
+    }
+    const palette = [
+      Color(0xff3d8bff),
+      Color(0xff3fd6a0),
+      Color(0xffffb35c),
+      Color(0xffff7a6b),
+      Color(0xffa678ff),
+      Color(0xff5ccbe8),
+      Color(0xff8a92a3),
+    ];
+    return SoftCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('支出构成', style: type(17, weight: FontWeight.w500)),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              SizedBox.square(
+                dimension: 112,
+                child: CustomPaint(
+                  painter: _Donut([
+                    for (final (i, e) in rows.indexed)
+                      (e.value / total, palette[i % palette.length]),
+                  ]),
+                ),
+              ),
+              const SizedBox(width: 22),
+              Expanded(
+                child: Column(
+                  children: [
+                    for (final (i, e) in rows.indexed)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 9,
+                              height: 9,
+                              decoration: BoxDecoration(
+                                color: palette[i % palette.length],
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                            const SizedBox(width: 9),
+                            Expanded(child: Text(e.key, style: type(14))),
+                            Text(
+                              '${share[i]}%',
+                              style: type(14, weight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
+
+class _Donut extends CustomPainter {
+  final List<(double, Color)> parts;
+  _Donut(this.parts);
+  @override
+  void paint(Canvas c, Size s) {
+    final rect = (Offset.zero & s).deflate(10);
+    var at = -1.5708;
+    for (final (share, color) in parts) {
+      final sweep = share * 6.28319;
+      final gap = parts.length > 1 ? .05 : 0.0;
+      c.drawArc(
+        rect,
+        at + gap / 2,
+        sweep - gap > .02 ? sweep - gap : .02,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 18
+          ..color = color,
+      );
+      at += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Donut old) => old.parts != parts;
+}
+
+IconData expenseIcon(String category) => switch (category) {
+  '加油' => Icons.local_gas_station_outlined,
+  '停车' => Icons.local_parking_rounded,
+  '保险' => Icons.shield_outlined,
+  '保养' => Icons.build_outlined,
+  '维修' => Icons.car_repair_outlined,
+  '过路费' => Icons.toll_outlined,
+  _ => Icons.receipt_long_outlined,
+};

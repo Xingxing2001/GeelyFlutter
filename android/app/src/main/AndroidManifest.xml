@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
-        android:label="星越"
+        android:label="Geely Relay"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
@@ -44,6 +44,12 @@
     <queries>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="amapuri"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="baidumap"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="qqmap"/></intent>
+        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="google.navigation"/></intent>
+        <package android:name="com.autonavi.minimap"/>
+        <package android:name="com.tencent.map"/>
+        <package android:name="com.baidu.BaiduMap"/>
+        <package android:name="com.google.android.apps.maps"/>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

@@ -1,6 +1,8 @@
 package app.xingyue.xingyue_app
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Handler
 import android.util.Log
 import android.os.Looper
@@ -10,6 +12,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
     private var captcha: GTCaptcha4Client? = null
@@ -20,6 +23,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"xingyue/apps").setMethodCallHandler { call, result ->
+            if(call.method=="icons") result.success(launcherIcons(call.argument<List<String>>("packages") ?: emptyList()))
+            else result.notImplemented()
+        }
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"xingyue/native_captcha")
         channel!!.setMethodCallHandler { call, result ->
             when(call.method) {
@@ -86,6 +93,26 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+    /** Launcher icons of the installed packages, as PNG. Absent means not installed. */
+    private fun launcherIcons(packages: List<String>): Map<String, ByteArray> {
+        val icons = HashMap<String, ByteArray>()
+        for (name in packages) {
+            try {
+                val icon = packageManager.getApplicationIcon(name)
+                val size = 168
+                val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+                icon.setBounds(0, 0, size, size)
+                icon.draw(Canvas(bitmap))
+                val png = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+                bitmap.recycle()
+                icons[name] = png.toByteArray()
+            } catch (_: Exception) {
+                // Not installed.
+            }
+        }
+        return icons
     }
     private fun cancelExpiry(){expiry?.let{handler.removeCallbacks(it)};expiry=null}
     private fun finishError(code:String,message:String){val reply=pending;pending=null;cancelExpiry();reply?.error(code,message,null)}

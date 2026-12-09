@@ -48,6 +48,16 @@ void main() {
         await tester.pumpAndSettle();
         final context = tester.element(find.byType(Form));
         expect(MediaQuery.sizeOf(context), size);
+        final circle = tester.getRect(find.byType(Checkbox));
+        final first = tester.getRect(find.text('《登录说明》'));
+        final last = tester.getRect(find.text('《数据与隐私》'));
+        expect(first.center.dy, closeTo(last.center.dy, 1), reason: 'one line');
+        expect(tester.widget<Text>(find.text('《登录说明》')).style?.fontSize, 11);
+        // Visible circle to last bracket.
+        expect(
+          (circle.center.dx - 7 + last.right) / 2,
+          closeTo(size.width / 2, 3),
+        );
         expect(tester.takeException(), isNull);
         await tester.tap(find.byType(TextFormField).first);
         await tester.pumpAndSettle();

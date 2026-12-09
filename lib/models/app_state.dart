@@ -5,6 +5,8 @@ import '../services/amap_service.dart';
 import 'garage_store.dart';
 import 'geo.dart';
 import 'appearance_store.dart';
+import 'driving_log.dart';
+import 'real_fuel.dart';
 
 class AppState extends ChangeNotifier {
   final GeelyClient client;
@@ -16,6 +18,9 @@ class AppState extends ChangeNotifier {
   int _epoch = 0;
   void _clearVehicle() {
     profile = {};
+    recentTrips = [];
+    _tripsVin = _tripsTriedVin = _colorTriedVin = null;
+    _tripsTried = null;
     profileLoading = false;
     cars = [];
     selected = null;
@@ -127,21 +132,6 @@ class AppState extends ChangeNotifier {
     status['drivingSafetyStatus']?['engineHoodOpenStatus'],
     status['drivingSafetyStatus']?['trunkOpenStatus'],
   ].map((v) => '$v').join('|');
-  bool get appearancePreviewActive {
-    final view = carAppearance;
-    return view.containsKey('paint') ||
-        (view['reportAt'] == carReportKey &&
-            view.keys.any(
-              (k) => [
-                'lights',
-                'hood',
-                'trunk',
-                'frontWindow',
-                'rearWindow',
-              ].contains(k),
-            ));
-  }
-
   Future<void> setCarAppearance(Map<String, dynamic> view) async {
     final epoch = _epoch, carVin = vin;
     if (!_valid(epoch) || carVin.isEmpty) return;
@@ -191,6 +181,96 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Official trips, newest first, covering about the last 500 km.
+  List<Json> recentTrips = [];
+  String? _tripsVin, _tripsTriedVin, _colorTriedVin;
+  DateTime? _tripsTried;
+  RealFuel? get realFuel {
+    final samples = garage.data['fuelSamples'];
+    final m = status['additionalMaintenanceStatus'];
+    return RealFuel.of(
+      fuelLogs: garage.records('fuelLogs', vin),
+      samples: samples is Map && samples[vin] is List
+          ? samples[vin] as List
+          : const [],
+      trips: _tripsVin == vin ? recentTrips : const [],
+      odometer: double.tryParse('${m is Map ? m['odometer'] : null}'),
+      unlogged: [
+        for (final e in garage.fuelEvents(vin))
+          ?double.tryParse('${e['odometer']}'),
+      ],
+    );
+  }
+
+  /// At most every ten minutes per car, and not while it is moving.
+  Future<void> loadRecentTrips() async {
+    final car = selected, epoch = _epoch, now = DateTime.now();
+    if (car == null || !loggedIn || isDriving) return;
+    if (_tripsTriedVin == vin &&
+        _tripsTried != null &&
+        now.difference(_tripsTried!) < const Duration(minutes: 10)) {
+      return;
+    }
+    _tripsTriedVin = vin;
+    _tripsTried = now;
+    bool current() => _valid(epoch) && vin == car['vin'];
+    try {
+      final trips = <Json>[];
+      var km = 0.0;
+      for (var page = 1; page <= 5 && km < RealFuel.window; page++) {
+        final raw = objectList(await client.drivingLogs(car, page: page));
+        if (!current()) {
+          // Another car took over; this one may try again at once.
+          if (_tripsTriedVin == car['vin']) _tripsTried = null;
+          return;
+        }
+        for (final r in raw.map(normalizeDrivingLog)) {
+          if (trips.any((t) => t['id'] != null && t['id'] == r['id'])) continue;
+          trips.add(r);
+          km += logNumber(r['distance']) ?? 0;
+        }
+        if (raw.length < 20) break;
+      }
+      trips.sort((a, b) => '${b['start']}'.compareTo('${a['start']}'));
+      recentTrips = trips;
+      _tripsVin = vin;
+      notifyListeners();
+    } catch (e) {
+      if (_valid(epoch)) handleError(e);
+    }
+  }
+
+  /// Official paint name. The vehicle list may omit it; the details have it.
+  String get colorName {
+    final listed = '${selected?['colorName'] ?? ''}'.trim();
+    if (listed.isNotEmpty) return listed;
+    final known = garage.data['carColors'];
+    return '${known is Map ? known[vin] ?? '' : ''}'.trim();
+  }
+
+  Future<void> loadColor() async {
+    final car = selected, epoch = _epoch;
+    if (car == null ||
+        !loggedIn ||
+        colorName.isNotEmpty ||
+        _colorTriedVin == vin) {
+      return;
+    }
+    _colorTriedVin = vin;
+    try {
+      final name = '${(await client.vehicleDetails(car))['colorName'] ?? ''}'
+          .trim();
+      if (!_valid(epoch) || name.isEmpty) return;
+      garage.data['carColors'] = {
+        if (garage.data['carColors'] is Map) ...garage.data['carColors'] as Map,
+        '${car['vin']}': name,
+      };
+      await garage.save();
+    } catch (e) {
+      if (_valid(epoch)) handleError(e);
+    }
   }
 
   Future<void> loadCapabilities() async {
@@ -295,6 +375,8 @@ class AppState extends ChangeNotifier {
         await garage.cacheVehicle(selected!, status);
         if (!_valid(epoch)) return;
         loadAddress();
+        loadRecentTrips();
+        loadColor();
         if (profile.isEmpty) loadProfile();
         if (capability.isEmpty || oldVin != vin) {
           capability = {};
@@ -329,6 +411,8 @@ class AppState extends ChangeNotifier {
       await garage.cacheVehicle(car, status);
       if (!_valid(epoch)) return;
       loadAddress();
+      loadRecentTrips();
+      loadColor();
       loadCapabilities();
     } catch (e) {
       if (_valid(epoch)) handleError(e);
