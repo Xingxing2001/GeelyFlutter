@@ -64,16 +64,4 @@ void main() {
       throwsA(isA<GeelyException>()),
     );
   });
-  test('static map uses vehicle center and rejects JSON API errors', () async {
-    final service = AmapService(
-      transport: MockClient((r) async {
-        expect(r.url.queryParameters['location'], '113.90000,22.60000');
-        return http.Response('{"status":"0","infocode":"10009"}', 200);
-      }),
-    )..config = {'serviceKey': 'test'};
-    await expectLater(
-      service.mapPreview(22.6, 113.9),
-      throwsA(isA<GeelyException>()),
-    );
-  });
 }

@@ -25,7 +25,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   Timer? timer;
   List<Json> results = [];
   int generation = 0;
-  bool searching = false, satellite = false, traffic = false, routing = false;
+  bool searching = false, satellite = false, traffic = true, routing = false;
   GeoPoint? destination;
   String? placeName;
   Json? route;
@@ -175,7 +175,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
             // Toggles pressed before the map was ready, or before a retry.
             onReady: (_) {
               if (satellite) map.currentState?.command('satellite', true);
-              if (traffic) map.currentState?.command('showTraffic', true);
+              map.currentState?.command('showTraffic', traffic);
             },
           ),
         ),

@@ -10,12 +10,14 @@ import 'components.dart';
 class AmapView extends StatefulWidget {
   final AmapService service;
   final GeoPoint? point;
+  final bool interactive;
   final void Function(GeoPoint)? onPicked;
   final void Function(WebViewController)? onReady;
   const AmapView({
     super.key,
     required this.service,
     this.point,
+    this.interactive = true,
     this.onPicked,
     this.onReady,
   });
@@ -48,13 +50,17 @@ class AmapViewState extends State<AmapView> {
   }
 
   void applyMapTheme() {
-    controller?.setBackgroundColor(const Color(0xfff3f1ec));
+    controller?.setBackgroundColor(const Color(0xffeef0f3));
     if (ready) {
       controller?.runJavaScript('setMapTheme($dark);').catchError((_) {});
     }
   }
 
   Future<void> start() async {
+    if (WebViewPlatform.instance == null) {
+      if (mounted) setState(() => error = '当前设备不支持地图组件');
+      return;
+    }
     try {
       if (widget.service.config.isEmpty) {
         await widget.service.initialize();
@@ -66,7 +72,7 @@ class AmapViewState extends State<AmapView> {
       late final WebViewController c;
       c = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..setBackgroundColor(const Color(0xfff3f1ec))
+        ..setBackgroundColor(const Color(0xffeef0f3))
         ..addJavaScriptChannel(
           'MapBridge',
           onMessageReceived: (m) {
@@ -118,7 +124,7 @@ class AmapViewState extends State<AmapView> {
               loaded = true;
               // Normally already started by the inlined call; harmless twice.
               await controller?.runJavaScript(
-                'initialize(${jsonEncode({'webKey': widget.service.config['webKey'], 'securityJsCode': widget.service.config['securityJsCode'], 'dark': dark})},${jsonEncode(widget.point?.json())});',
+                'initialize(${jsonEncode({'webKey': widget.service.config['webKey'], 'securityJsCode': widget.service.config['securityJsCode'], 'dark': dark, 'interactive': widget.interactive})},${jsonEncode(widget.point?.json())});',
               );
             },
           ),
@@ -130,6 +136,7 @@ class AmapViewState extends State<AmapView> {
         'webKey': widget.service.config['webKey'],
         'securityJsCode': widget.service.config['securityJsCode'],
         'dark': dark,
+        'interactive': widget.interactive,
       }).replaceAll('<', r'\u003c');
       final page = html.replaceFirst(
         '/*BOOT*/',
@@ -161,7 +168,7 @@ class AmapViewState extends State<AmapView> {
     super.didUpdateWidget(oldWidget);
     if (ready && widget.point != null) {
       controller?.runJavaScript('setCar(${jsonEncode(widget.point!.json())});');
-      if (oldWidget.point == null) {
+      if (!widget.interactive || oldWidget.point == null) {
         controller?.runJavaScript('centerCar();');
       }
     }
@@ -192,7 +199,7 @@ class AmapViewState extends State<AmapView> {
       if (!ready && error == null)
         Positioned.fill(
           child: ColoredBox(
-            color: const Color(0xfff3f1ec),
+            color: const Color(0xffeef0f3),
             child: const _MapSkeleton(),
           ),
         ),
@@ -201,18 +208,20 @@ class AmapViewState extends State<AmapView> {
           child: ColoredBox(
             color: Theme.of(c).scaffoldBackgroundColor,
             child: Center(
-              child: EmptyView(
-                '地图暂不可用',
-                error!,
-                onRetry: () {
-                  setState(() {
-                    ready = false;
-                    loaded = false;
-                    error = null;
-                  });
-                  start();
-                },
-              ),
+              child: !widget.interactive
+                  ? const Icon(Icons.map_outlined, size: 28)
+                  : EmptyView(
+                      '地图暂不可用',
+                      error!,
+                      onRetry: () {
+                        setState(() {
+                          ready = false;
+                          loaded = false;
+                          error = null;
+                        });
+                        start();
+                      },
+                    ),
             ),
           ),
         ),

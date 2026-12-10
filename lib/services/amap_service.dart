@@ -38,7 +38,6 @@ class AmapService {
   }
 
   final Map<String, ({DateTime at, Json data})> _weather = {};
-  final Map<String, Uint8List> _previews = {};
 
   Future<Json> weatherAt(double lat, double lon, {bool refresh = false}) async {
     final cell = '${lat.toStringAsFixed(2)},${lon.toStringAsFixed(2)}';
@@ -68,42 +67,6 @@ class AmapService {
     if (_weather.length >= 20) _weather.remove(_weather.keys.first);
     _weather[cell] = (at: DateTime.now(), data: data);
     return data;
-  }
-
-  Future<Uint8List> mapPreview(double lat, double lon) async {
-    final center = '${lon.toStringAsFixed(5)},${lat.toStringAsFixed(5)}';
-    if (_previews.containsKey(center)) return _previews[center]!;
-    if (config.isEmpty) await initialize();
-    final uri = Uri.https('restapi.amap.com', '/v3/staticmap', {
-      'key': '${config['serviceKey']}',
-      'location': center,
-      'zoom': '15',
-      'size': '400*260',
-      'scale': '2',
-    });
-    try {
-      final response = await transport
-          .get(uri)
-          .timeout(const Duration(seconds: 15));
-      final bytes = response.bodyBytes;
-      final png =
-          bytes.length > 8 &&
-          bytes[0] == 137 &&
-          bytes[1] == 80 &&
-          bytes[2] == 78 &&
-          bytes[3] == 71;
-      final jpg = bytes.length > 3 && bytes[0] == 255 && bytes[1] == 216;
-      if (response.statusCode != 200 || (!png && !jpg)) {
-        throw const GeelyException('位置地图暂不可用');
-      }
-      if (_previews.length >= 8) _previews.remove(_previews.keys.first);
-      _previews[center] = bytes;
-      return bytes;
-    } on GeelyException {
-      rethrow;
-    } catch (_) {
-      throw const GeelyException('位置地图加载失败');
-    }
   }
 
   Future<String> address(double lat, double lon) async {

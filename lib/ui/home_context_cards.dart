@@ -1,10 +1,10 @@
-import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import '../api/geely_client.dart';
 import '../models/app_state.dart';
 import 'components.dart';
 import 'design.dart';
 import 'map_page.dart';
+import 'amap_view.dart';
 
 class HomeContextCards extends StatefulWidget {
   final AppState state;
@@ -14,9 +14,8 @@ class HomeContextCards extends StatefulWidget {
 }
 
 class _HomeContextCardsState extends State<HomeContextCards> {
-  Uint8List? map;
   Json? weather;
-  bool mapFailed = false, weatherFailed = false;
+  bool weatherFailed = false;
   String? location;
   int generation = 0;
   AppState get state => widget.state;
@@ -40,9 +39,7 @@ class _HomeContextCardsState extends State<HomeContextCards> {
     if (!refresh && key == location) return;
     location = key;
     final id = ++generation;
-    map = null;
     weather = null;
-    mapFailed = false;
     weatherFailed = false;
     if (point == null || !state.loggedIn) return;
     bool valid() =>
@@ -51,14 +48,6 @@ class _HomeContextCardsState extends State<HomeContextCards> {
         state.loggedIn &&
         location == key &&
         key!.startsWith('${state.authGeneration}:${state.vin}:');
-    state.amap
-        .mapPreview(point.lat, point.lon)
-        .then((value) {
-          if (valid()) setState(() => map = value);
-        })
-        .catchError((Object _) {
-          if (valid()) setState(() => mapFailed = true);
-        });
     state.amap
         .weatherAt(point.lat, point.lon, refresh: refresh)
         .then((value) {
@@ -102,28 +91,18 @@ class _HomeContextCardsState extends State<HomeContextCards> {
               fit: StackFit.expand,
               children: [
                 ColoredBox(color: colors.surfaceContainerHigh),
-                if (map != null)
-                  Image.memory(map!, fit: BoxFit.cover, gaplessPlayback: true),
-                if (map != null)
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x26000000), blurRadius: 9),
-                        ],
+                if (point != null)
+                  IgnorePointer(
+                    child: AmapView(
+                      key: ValueKey(
+                        'mini-map-${state.authGeneration}-${state.vin}',
                       ),
-                      child: const Icon(
-                        Icons.directions_car_rounded,
-                        color: Colors.white,
-                        size: 20,
-                      ),
+                      service: state.amap,
+                      point: point,
+                      interactive: false,
                     ),
-                  ),
-                if (map == null)
+                  )
+                else
                   Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -134,29 +113,10 @@ class _HomeContextCardsState extends State<HomeContextCards> {
                           size: 26,
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          point == null
-                              ? '暂无车辆位置'
-                              : mapFailed
-                              ? '地图暂不可用'
-                              : '加载地图…',
-                          style: type(11, color: mutedOf(c)),
-                        ),
+                        Text('暂无车辆位置', style: type(11, color: mutedOf(c))),
                       ],
                     ),
                   ),
-                Positioned(
-                  left: 8,
-                  bottom: 5,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 2,
-                    ),
-                    color: colors.surface.withValues(alpha: .9),
-                    child: Text('高德地图', style: type(9, color: mutedOf(c))),
-                  ),
-                ),
               ],
             ),
           ),

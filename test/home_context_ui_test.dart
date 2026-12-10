@@ -62,17 +62,6 @@ void main() {
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           final service = AmapService(
             transport: MockClient((r) async {
-              if (r.url.path.contains('staticmap')) {
-                final file = File('build/review/weather-map-fixture.png');
-                return http.Response.bytes(
-                  file.existsSync()
-                      ? file.readAsBytesSync()
-                      : base64Decode(
-                          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=',
-                        ),
-                  200,
-                );
-              }
               final data = r.url.path.contains('regeo')
                   ? {
                       'status': '1',
