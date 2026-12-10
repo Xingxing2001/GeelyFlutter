@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'signing.dart';
+import '../services/app_log.dart';
 import 'vehicle_identifier.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -119,6 +120,9 @@ class GeelyClient {
     String? body,
   ) async {
     final requestEpoch = sessionEpoch;
+    final elapsed = Stopwatch()..start();
+    int? httpStatus;
+    var outcome = 'network_error';
     try {
       final request = http.Request(method, uri)
         ..headers.addAll(headers)
@@ -130,6 +134,8 @@ class GeelyClient {
           .send(request)
           .then(http.Response.fromStream)
           .timeout(requestTimeout);
+      httpStatus = response.statusCode;
+      outcome = 'http_error';
       if (response.statusCode == 401) {
         expire(requestEpoch);
         throw const GeelyException('登录已过期，请重新登录', expired: true);
@@ -160,11 +166,22 @@ class GeelyClient {
       if (requestEpoch != sessionEpoch) {
         throw const GeelyException('登录状态已变更，请重试');
       }
+      outcome = ['0', 'success'].contains('${result['code']}')
+          ? 'ok'
+          : 'business_error';
       return result;
     } on GeelyException {
       rethrow;
     } catch (_) {
       throw const GeelyException('网络连接失败，请检查网络后重试');
+    } finally {
+      AppLog.instance.request(
+        uri,
+        method,
+        httpStatus,
+        elapsed.elapsedMilliseconds,
+        outcome,
+      );
     }
   }
 

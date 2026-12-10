@@ -182,9 +182,7 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
     child: StateView(
       state: widget.state,
       builder: (c) {
-        final state = widget.state,
-            car = state.selected ?? {},
-            color = Theme.of(c).colorScheme;
+        final state = widget.state, car = state.selected ?? {};
         final vin = '${car['vin'] ?? ''}';
         return RefreshIndicator(
           onRefresh: refresh,
@@ -192,7 +190,7 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
             padding: const EdgeInsets.fromLTRB(20, 6, 20, 32),
             children: [
               SizedBox(
-                height: 200,
+                height: 170,
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
@@ -212,8 +210,9 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
-              Center(
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
                   field('seriesName') == '—'
                       ? field('modelName')
@@ -222,8 +221,16 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                 ),
               ),
               const SizedBox(height: 8),
-              Center(
-                child: Text(state.plate, style: type(14, color: mutedOf(c))),
+              Row(
+                children: [
+                  Icon(
+                    Icons.directions_car_outlined,
+                    size: 16,
+                    color: mutedOf(c),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(state.plate, style: type(13, color: mutedOf(c))),
+                ],
               ),
               const SizedBox(height: 24),
               Segmented<int>(
@@ -234,6 +241,10 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
               const SizedBox(height: 16),
               if (section == 0) ...[
                 SoftCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
                   child: Column(
                     children: [
                       InfoRow(
@@ -247,7 +258,13 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                       InfoRow('品牌', field('brandName')),
                       if (details['energyType'] != null)
                         InfoRow('能源类型', field('energyType')),
-                      Divider(color: color.outlineVariant),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SoftCard(
+                  child: Column(
+                    children: [
                       Row(
                         children: [
                           Text('车架号', style: type(13, color: mutedOf(c))),

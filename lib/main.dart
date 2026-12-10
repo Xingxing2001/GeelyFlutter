@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
+import 'services/app_log.dart';
 import 'api/geely_client.dart';
 import 'models/app_state.dart';
 import 'ui/design.dart';
@@ -19,6 +20,8 @@ import 'ui/record_pages.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(AppLog.instance.initialize());
+  AppLog.instance.lifecycle('startup');
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(XingyueApp(state: AppState(GeelyClient())..initialize()));
 }

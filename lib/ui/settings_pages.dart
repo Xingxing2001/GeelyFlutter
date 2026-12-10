@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import '../services/app_log.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -55,6 +59,12 @@ class SettingsPage extends StatelessWidget {
               '显示模式',
               () => pushPage(c, AppearancePage(store: state.appearance)),
               detail: state.appearance.name,
+            ),
+            MenuItem(
+              Icons.system_update_outlined,
+              '检查更新',
+              () => pushPage(c, const UpdatePage()),
+              detail: '暂未开放',
             ),
             MenuItem(Icons.fact_check_outlined, '复制车况数据', () async {
               await Clipboard.setData(
@@ -382,28 +392,160 @@ class PrivacyPage extends StatelessWidget {
   );
 }
 
-class HelpPage extends StatelessWidget {
+class UpdatePage extends StatelessWidget {
+  const UpdatePage({super.key});
+  @override
+  Widget build(BuildContext c) => AppPage(
+    title: '检查更新',
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          const SizedBox(height: 36),
+          Icon(
+            Icons.system_update_outlined,
+            size: 56,
+            color: Theme.of(c).colorScheme.primary,
+          ),
+          const SizedBox(height: 22),
+          Text('Geely Relay', style: type(24, weight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (c, s) => Text(
+              s.hasData ? '当前版本 ${s.data!.version}' : '正在读取版本',
+              style: type(14, color: mutedOf(c)),
+            ),
+          ),
+          const SizedBox(height: 28),
+          Text('在线更新暂未开放', style: type(17, weight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Text('新版本安装包可通过现有渠道获取', style: type(13, color: mutedOf(c))),
+        ],
+      ),
+    ),
+  );
+}
+
+class HelpPage extends StatefulWidget {
   const HelpPage({super.key});
+  @override
+  State<HelpPage> createState() => _HelpState();
+}
+
+class _HelpState extends State<HelpPage> {
+  bool exporting = false;
+  Future<void> exportLogs() async {
+    if (exporting) return;
+    setState(() => exporting = true);
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final text = await AppLog.instance.export(info.version);
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/geely-diagnostics-${DateTime.now().millisecondsSinceEpoch}.json',
+      );
+      await file.writeAsString(text, flush: true);
+      if (!mounted) return;
+      final box = context.findRenderObject() as RenderBox?;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          title: 'Geely Relay 诊断日志',
+          sharePositionOrigin: box == null
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (_) {
+      if (mounted) toast(context, '日志导出失败，请重试', success: false);
+    } finally {
+      if (mounted) setState(() => exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext c) => AppPage(
     title: '帮助与反馈',
     child: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        Text('遇到问题？', style: type(25, weight: FontWeight.w500)),
+        const SizedBox(height: 8),
+        Text('复现问题后导出日志，便于核对发生时间与请求结果。', style: type(13, color: mutedOf(c))),
+        const SizedBox(height: 20),
+        SoftCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.description_outlined, size: 26),
+                  const SizedBox(width: 12),
+                  Text('诊断日志', style: type(18, weight: FontWeight.w500)),
+                  const Spacer(),
+                  ListenableBuilder(
+                    listenable: AppLog.instance,
+                    builder: (c, _) => Text(
+                      '${AppLog.instance.events.length} 条',
+                      style: type(12, color: mutedOf(c)),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                '包含接口类别、耗时和执行状态。登录凭据、手机号、车架号和位置均不写入日志。',
+                style: type(12, color: mutedOf(c)),
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: exporting ? null : exportLogs,
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: Text(exporting ? '正在导出…' : '导出日志'),
+              ),
+              const SizedBox(height: 8),
+              TextButton(
+                onPressed: exporting
+                    ? null
+                    : () async {
+                        if (await confirm(
+                          c,
+                          '清除诊断日志？',
+                          '清除本机保留的诊断事件。',
+                          action: '清除',
+                          danger: true,
+                        )) {
+                          try {
+                            await AppLog.instance.clear();
+                          } catch (_) {
+                            if (c.mounted) {
+                              toast(c, '日志清除失败，请重试', success: false);
+                            }
+                            return;
+                          }
+                          if (c.mounted) toast(c, '诊断日志已清除', success: true);
+                        }
+                      },
+                child: const Text('清除诊断日志'),
+              ),
+            ],
+          ),
+        ),
+        const SectionTitle('常见问题'),
         for (final item in const [
-          ('车况为什么不是实时的？', '显示的是吉利服务中最近一次车辆上报。车辆休眠或网络较弱时，上报时间可能较早。'),
-          ('车控提示结果待确认怎么办？', '先刷新车辆状态，核对实际变化。没有收到明确结果前不要重复提交同一指令。'),
-          ('为什么部分功能不可用？', '功能由车辆配置、账号权限和官方服务共同决定。未确认支持的功能不会强行执行。'),
-          ('地图为什么会偏移？', '车辆 GPS 坐标会转换为高德坐标。位置可信标记未确认、旧上报或信号弱也可能造成偏差。'),
-          ('为什么没有历史行程？', '当前只记录开启记录后，在 App 前台同步到的车辆上报，不会补造过去的数据。'),
-          ('如何反馈问题？', '记录发生时间、页面名称和错误提示，可提供截图。请勿在截图中暴露验证码、完整车架号或他人位置。'),
+          ('车况为什么不是实时的？', '显示最近一次车辆上报。车辆休眠或网络较弱时，上报时间可能较早。'),
+          ('车控提示结果待确认怎么办？', '先刷新车辆状态核对实际变化，结果未明确前请勿重复提交。'),
+          ('为什么部分功能不可用？', '功能由车辆配置、账号权限和车辆状态共同决定。'),
+          ('为什么没有历史行程？', '行车日志由车辆服务提供。请检查车辆是否开启行车日志，或稍后刷新。'),
+          ('如何反馈问题？', '记录页面名称、发生时间和错误提示，附上导出的诊断日志及必要截图。'),
         ])
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 10),
             child: SoftCard(
               padding: EdgeInsets.zero,
               child: ExpansionTile(
-                title: Text(item.$1, style: type(15)),
+                title: Text(item.$1, style: type(14)),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
                 children: [Text(item.$2, style: type(13, color: mutedOf(c)))],
               ),

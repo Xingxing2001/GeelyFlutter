@@ -600,44 +600,188 @@ String openState(dynamic v) => '$v' == '0'
     ? '打开'
     : '暂无有效数据';
 
-class CommandHistoryPage extends StatelessWidget {
+class CommandHistoryPage extends StatefulWidget {
   final AppState state;
   const CommandHistoryPage({super.key, required this.state});
+  @override
+  State<CommandHistoryPage> createState() => _CommandHistoryState();
+}
+
+class _CommandHistoryState extends State<CommandHistoryPage> {
+  int filter = 0;
   @override
   Widget build(BuildContext c) => AppPage(
     title: '指令记录',
     child: StateView(
-      state: state,
+      state: widget.state,
       builder: (c) {
-        final list = state.garage.records('commands', state.vin);
+        final records = widget.state.garage.records(
+          'commands',
+          widget.state.vin,
+        );
+        final rows =
+            records
+                .where(
+                  (r) =>
+                      filter == 0 ||
+                      (filter == 1
+                          ? r['stage'] == '执行成功'
+                          : r['stage'] != '执行成功'),
+                )
+                .toList()
+              ..sort(
+                (a, b) => '${b['time'] ?? ''}'.compareTo('${a['time'] ?? ''}'),
+              );
+        String? date;
         return ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            if (list.isEmpty) const EmptyView('暂无车控记录', '发送过的指令及其结果会保存在本机'),
-            for (final row in list)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SoftCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${row['title']}',
-                        style: type(17, weight: FontWeight.w500),
-                      ),
-                      const SizedBox(height: 8),
-                      InfoRow(displayTime(row['time']), '${row['stage']}'),
-                      Text(
-                        '${row['detail']}',
-                        style: type(12, color: mutedOf(c)),
-                      ),
-                    ],
+            Segmented<int>(
+              options: const {0: '全部', 1: '成功', 2: '其他'},
+              value: filter,
+              onChanged: (v) => setState(() => filter = v),
+            ),
+            const SizedBox(height: 20),
+            if (rows.isEmpty) EmptyView(filter == 0 ? '暂无车控记录' : '暂无此类记录', ''),
+            for (final r in rows) ...[
+              if (date != _day(r['time']))
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  child: Text(
+                    date = _day(r['time']),
+                    style: type(13, color: mutedOf(c)),
+                  ),
+                ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => _details(c, r),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _icon('${r['title']}'),
+                          size: 25,
+                          color: Theme.of(c).colorScheme.onSurface,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${r['title'] ?? '车辆指令'}',
+                                style: type(16, weight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                displayTime(r['time']),
+                                style: type(12, color: mutedOf(c)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${r['stage'] ?? '结果待确认'}',
+                            textAlign: TextAlign.end,
+                            style: type(12, color: _color(c, '${r['stage']}')),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: mutedOf(c),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
+              Divider(
+                height: 1,
+                thickness: .5,
+                color: Theme.of(c).colorScheme.outlineVariant,
+              ),
+            ],
           ],
         );
       },
     ),
   );
+  String _day(dynamic value) {
+    final t = DateTime.tryParse('$value')?.toLocal();
+    if (t == null) return '时间未知';
+    final now = DateTime.now();
+    final day = DateTime(t.year, t.month, t.day),
+        today = DateTime(now.year, now.month, now.day);
+    if (day == today) return '今天';
+    if (day == today.subtract(const Duration(days: 1))) return '昨天';
+    return '${t.year}.${t.month.toString().padLeft(2, '0')}.${t.day.toString().padLeft(2, '0')}';
+  }
+
+  IconData _icon(String title) => title.contains('空调')
+      ? Icons.ac_unit_rounded
+      : title.contains('寻车') || title.contains('闪灯')
+      ? Icons.campaign_outlined
+      : title.contains('座椅')
+      ? Icons.airline_seat_recline_extra_rounded
+      : title.contains('窗') || title.contains('帘')
+      ? Icons.window_outlined
+      : Icons.lock_outline_rounded;
+  Color _color(BuildContext c, String stage) => stage == '执行成功'
+      ? (Theme.of(c).brightness == Brightness.dark
+            ? const Color(0xff50cca0)
+            : const Color(0xff167346))
+      : stage == '执行失败'
+      ? Theme.of(c).colorScheme.error
+      : mutedOf(c);
+  void _details(BuildContext c, Map<String, dynamic> row) {
+    final vin = widget.state.vin, scope = widget.state.garage.accountKey;
+    showModalBottomSheet(
+      context: c,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: StateView(
+            state: widget.state,
+            builder: (_) =>
+                !widget.state.loggedIn ||
+                    widget.state.vin != vin ||
+                    widget.state.garage.accountKey != scope
+                ? const EmptyView('记录已不可用', '请返回查看当前车辆')
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${row['title'] ?? '车辆指令'}',
+                        style: type(22, weight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 18),
+                      InfoRow('执行结果', '${row['stage'] ?? '结果待确认'}'),
+                      InfoRow('提交时间', displayTime(row['time'])),
+                      const SizedBox(height: 14),
+                      Text(
+                        '${row['detail'] ?? '暂无更多信息'}',
+                        style: type(14, color: mutedOf(sheet)),
+                      ),
+                      const SizedBox(height: 24),
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(sheet),
+                        child: const Text('关闭'),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }

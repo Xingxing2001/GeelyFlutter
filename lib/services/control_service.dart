@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'app_log.dart';
 import '../api/geely_client.dart';
 import '../api/features.dart';
 import '../models/control_command.dart';
@@ -50,6 +51,7 @@ class CommandJob extends ChangeNotifier {
 
   void update(String status, String message, {bool terminal = false}) {
     stage = status;
+    AppLog.instance.command(status);
     detail = message;
     ended = terminal;
     notifyListeners();
