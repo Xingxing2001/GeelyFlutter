@@ -145,7 +145,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         checkFuelReminder();
-        for (final image in [cockpitModel, seatModel, windowsModel]) {
+        for (final image in [
+          cockpitModel,
+          seatModel,
+          windowsModel,
+          chassisModel,
+        ]) {
           precacheImage(image, context, onError: (_, _) {});
         }
       }

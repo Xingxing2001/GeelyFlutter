@@ -14,3 +14,8 @@ const windowsModel = ResizeImage(
   AssetImage('assets/images/cabin/windows-model.webp'),
   width: 900,
 );
+
+const chassisModel = ResizeImage(
+  AssetImage('assets/images/cabin/chassis-model.webp'),
+  width: 900,
+);

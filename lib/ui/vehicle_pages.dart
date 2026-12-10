@@ -444,7 +444,6 @@ class HealthPage extends StatelessWidget {
       final known =
           tirePositions.keys.every((k) => tirePressure(state, k) != '—') &&
           status.every((i) => i.tone != StatusTone.unknown);
-      String v(String g, String k) => state.value(g, k);
       return AppPage(
         title: '车辆健康',
         actions: [
@@ -489,36 +488,10 @@ class HealthPage extends StatelessWidget {
                 SizedBox(
                   height:
                       (box.maxHeight -
-                              340 * (MediaQuery.textScalerOf(c).scale(14) / 14))
-                          .clamp(180.0, 440.0),
+                              170 * (MediaQuery.textScalerOf(c).scale(14) / 14))
+                          .clamp(400.0, 720.0),
                   child: HealthModel(state: state),
                 ),
-                ReadingGrid([
-                  Reading(
-                    Icons.water_drop_outlined,
-                    '冷却液温度',
-                    v('runningStatus', 'engineCoolantTemperature'),
-                    '°C',
-                  ),
-                  Reading(
-                    Icons.battery_charging_full_rounded,
-                    '蓄电池电压',
-                    v('additionalMaintenanceStatus', 'voltage'),
-                    'V',
-                  ),
-                  Reading(
-                    Icons.speed_outlined,
-                    '总里程',
-                    v('additionalMaintenanceStatus', 'odometer'),
-                    'km',
-                  ),
-                  Reading(
-                    Icons.thermostat_outlined,
-                    '车内温度',
-                    v('climateStatus', 'interiorTemp'),
-                    '°C',
-                  ),
-                ]),
                 const SizedBox(height: 12),
                 Material(
                   color: Colors.transparent,
@@ -535,13 +508,19 @@ class HealthPage extends StatelessWidget {
                         Reading(
                           Icons.build_outlined,
                           '距保养里程',
-                          v('additionalMaintenanceStatus', 'distanceToService'),
+                          state.value(
+                            'additionalMaintenanceStatus',
+                            'distanceToService',
+                          ),
                           'km',
                         ),
                         Reading(
                           Icons.event_outlined,
                           '距保养天数',
-                          v('additionalMaintenanceStatus', 'daysToService'),
+                          state.value(
+                            'additionalMaintenanceStatus',
+                            'daysToService',
+                          ),
                           '天',
                         ),
                       ]),
