@@ -96,80 +96,37 @@ class _SeatPageState extends State<_SeatBody>
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          SizedBox(
-            height: (MediaQuery.sizeOf(context).height * .44).clamp(
-              260.0,
-              400.0,
-            ),
-            child: Row(
-              children: [
-                for (var s = 0; s < 2; s++)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: s == seat,
-                      label: '${names[s]}座椅',
-                      excludeSemantics: true,
-                      onTap: () => change(() => seat = s),
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => change(() => seat = s),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(6, 4, 6, 8),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 200),
-                                  opacity: s == seat ? 1 : .78,
-                                  child: SeatPicture(
-                                    mode: mode,
-                                    level: mode == SeatMode.massage
-                                        ? (s == seat ? 1 : 0)
-                                        : level(s),
-                                    mirrored: s == 1,
-                                    pulse: pulse,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: s == seat
-                                      ? Theme.of(context).colorScheme.onSurface
-                                            .withValues(alpha: .1)
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  seatTarget(mode, s) == null || level(s) == 0
-                                      ? (mode == SeatMode.massage && s == seat
-                                            ? '${names[s]} · 效果展示'
-                                            : names[s])
-                                      : sent[seatTarget(mode, s)] == level(s)
-                                      ? '${names[s]} · ${level(s)} 挡'
-                                      : '${names[s]} · 预览 ${level(s)} 挡',
-                                  style: type(13, weight: FontWeight.w500),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+          SeatCabin(
+            selected: seat,
+            mode: mode,
+            levels: [level(0), level(1)],
+            pulse: pulse,
+            onSelect: (s) => change(() => seat = s),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (var s = 0; s < 2; s++) ...[
+                if (s > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: _choice(
+                    selected: s == seat,
+                    color: const Color(0xff2998ff),
+                    label: '${names[s]}座椅',
+                    onTap: () => change(() => seat = s),
+                    child: Text(
+                      names[s],
+                      style: type(14, weight: FontWeight.w500),
                     ),
                   ),
+                ),
               ],
-            ),
+            ],
           ),
           const SizedBox(height: 18),
           Row(
             children: [
-              for (final m in SeatMode.values) ...[
+              for (final m in [SeatMode.heat, SeatMode.vent]) ...[
                 if (m != SeatMode.heat) const SizedBox(width: 10),
                 Expanded(
                   child: _choice(
@@ -202,7 +159,11 @@ class _SeatPageState extends State<_SeatBody>
             )
           else ...[
             Text(
-              '${names[seat]}${mode.label}挡位',
+              '${names[seat]}${mode.label}挡位${current > 0
+                  ? sent[target] == current
+                        ? ' · 已设置 $current 挡'
+                        : ' · 预览 $current 挡'
+                  : ''}',
               style: type(16, weight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
@@ -321,56 +282,106 @@ class _SeatPageState extends State<_SeatBody>
   );
 }
 
-/// The owner's seat, lit from within while the chosen level is above zero.
-class SeatPicture extends StatelessWidget {
+/// Seat geometry and hit regions share a fixed canvas so effects stay aligned.
+class SeatCabin extends StatelessWidget {
+  final int selected;
   final SeatMode mode;
-  final int level;
-  final bool mirrored;
+  final List<int> levels;
   final Animation<double> pulse;
-  const SeatPicture({
+  final ValueChanged<int> onSelect;
+  const SeatCabin({
     super.key,
+    required this.selected,
     required this.mode,
-    required this.level,
-    required this.mirrored,
+    required this.levels,
     required this.pulse,
+    required this.onSelect,
   });
-  static Widget _image(String name, {Color? color}) => Image.asset(
-    'assets/images/cabin/$name.webp',
-    cacheWidth: 690,
-    fit: BoxFit.fill,
-    color: color,
-    filterQuality: FilterQuality.medium,
-    excludeFromSemantics: true,
-  );
+
   @override
-  Widget build(BuildContext context) => Center(
-    child: AspectRatio(
-      aspectRatio: 690 / 1260,
-      child: Transform.flip(
-        flipX: mirrored,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _image(
-              Theme.of(context).brightness == Brightness.dark
-                  ? 'seat'
-                  : 'seat_day',
-            ),
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 320),
-              opacity: const [0.0, .5, .75, 1.0][level],
-              child: _image('seat_glow', color: mode.color),
-            ),
-            if (level > 0)
-              RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: pulse,
-                  builder: (_, _) =>
-                      CustomPaint(painter: _SeatFx(mode, level, pulse.value)),
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio: 1184 / 1312,
+    child: LayoutBuilder(
+      builder: (context, box) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/cabin/seat-model.png',
+            fit: BoxFit.fill,
+            cacheWidth: 1184,
+            excludeFromSemantics: true,
+          ),
+          for (var s = 0; s < 2; s++)
+            Positioned(
+              left: box.maxWidth * (s == 0 ? .16 : .56),
+              top: box.maxHeight * .31,
+              width: box.maxWidth * .28,
+              height: box.maxHeight * .30,
+              child: Semantics(
+                button: true,
+                selected: s == selected,
+                label: s == 0 ? '选择主驾座椅' : '选择副驾座椅',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(s),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(28),
+                          gradient: RadialGradient(
+                            radius: .85,
+                            colors: [
+                              (levels[s] > 0
+                                      ? mode.color
+                                      : const Color(0xff2998ff))
+                                  .withValues(
+                                    alpha: s == selected
+                                        ? .36
+                                        : levels[s] > 0
+                                        ? .22
+                                        : 0,
+                                  ),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (levels[s] > 0)
+                        IgnorePointer(
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: pulse,
+                              builder: (_, _) => CustomPaint(
+                                painter: _SeatFx(mode, levels[s], pulse.value),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Center(
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: s == selected
+                                ? const Color(0xff187eea)
+                                : const Color(0xcc252d3b),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: .35),
+                            ),
+                          ),
+                          child: Icon(mode.icon, color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     ),
   );
@@ -384,6 +395,7 @@ class _SeatFx extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     c.scale(s.width / 690, s.height / 1260);
+    c.translate(-80, 0);
     final light = Color.lerp(mode.color, Colors.white, .75)!;
     Paint line(double a, double w) => Paint()
       ..style = PaintingStyle.stroke

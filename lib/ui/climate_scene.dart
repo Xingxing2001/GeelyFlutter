@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
-/// The owner's cockpit at night. Ambient strips take the air colour.
+/// Modeled dual-display cockpit with temperature preview airflow.
 /// Decorative: it follows the chosen temperature, not a vehicle report.
 class CockpitScene extends StatelessWidget {
   final Color air;
@@ -13,7 +13,7 @@ class CockpitScene extends StatelessWidget {
     required this.flow,
     required this.strength,
   });
-  static const aspect = 1216 / 800;
+  static const aspect = 3 / 2;
 
   @override
   Widget build(BuildContext context) {
@@ -33,23 +33,23 @@ class CockpitScene extends StatelessWidget {
               ),
             ),
           ),
-          Image.asset(
-            dark
-                ? 'assets/images/cabin/cockpit.webp'
-                : 'assets/images/cabin/cockpit_day.webp',
-            cacheWidth: 1440,
-            fit: BoxFit.fill,
-            filterQuality: FilterQuality.medium,
-            excludeFromSemantics: true,
-          ),
-          TweenAnimationBuilder<Color?>(
-            tween: ColorTween(end: air),
-            duration: const Duration(milliseconds: 400),
-            builder: (_, c, _) => Image.asset(
-              'assets/images/cabin/cockpit_light.webp',
+          ShaderMask(
+            shaderCallback: (rect) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.white,
+                Colors.white,
+                Colors.transparent,
+              ],
+              stops: [0, .14, .78, 1],
+            ).createShader(rect),
+            blendMode: BlendMode.dstIn,
+            child: Image.asset(
+              'assets/images/cabin/cockpit-model.png',
+              cacheWidth: 1440,
               fit: BoxFit.fill,
-              color: c,
-              filterQuality: FilterQuality.medium,
               excludeFromSemantics: true,
             ),
           ),
@@ -77,12 +77,12 @@ class _AirPainter extends CustomPainter {
     if (strength <= .01) return;
     c.scale(s.width / 1216, s.height / 800);
     final bright = dark ? Color.lerp(air, Colors.white, .35)! : air;
-    // Vents of the real dashboard, blowing towards the seats.
+    // Model vent anchors, in the normalized 1216 × 800 canvas.
     for (final (i, from, to) in const [
-      (0, Offset(238, 215), Offset(250, 600)),
-      (1, Offset(590, 285), Offset(400, 640)),
-      (2, Offset(690, 285), Offset(850, 640)),
-      (3, Offset(1010, 246), Offset(1010, 600)),
+      (0, Offset(180, 335), Offset(250, 600)),
+      (1, Offset(550, 398), Offset(400, 640)),
+      (2, Offset(690, 398), Offset(850, 640)),
+      (3, Offset(1040, 335), Offset(1010, 600)),
     ]) {
       final sway = math.sin(phase * 2 * math.pi + i * 1.7) * 26;
       final mid = Offset.lerp(from, to, .5)! + Offset(sway, -30);
