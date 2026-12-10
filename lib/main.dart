@@ -4,6 +4,7 @@ import 'dart:async';
 import 'api/geely_client.dart';
 import 'models/app_state.dart';
 import 'ui/design.dart';
+import 'ui/cabin_assets.dart';
 import 'ui/home_page.dart';
 import 'ui/login_page.dart';
 import 'ui/profile_page.dart';
@@ -142,22 +143,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.state.addListener(checkFuelReminder);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) checkFuelReminder();
+      if (mounted) {
+        checkFuelReminder();
+        for (final image in [cockpitModel, seatModel]) {
+          precacheImage(image, context, onError: (_, _) {});
+        }
+      }
     });
     warm = Timer(const Duration(seconds: 2), () {
       if (!mounted) return;
       warmUpMap(widget.state.amap);
-      // Large pictures are ready before their page opens.
-      final day = Theme.of(context).brightness == Brightness.light
-          ? '_day'
-          : '';
-      for (final (n, w) in [('cockpit$day', 1440), ('seat$day', 690)]) {
-        precacheImage(
-          ResizeImage(AssetImage('assets/images/cabin/$n.webp'), width: w),
-          context,
-          onError: (_, _) {},
-        );
-      }
     });
     polling = Timer.periodic(const Duration(seconds: 30), (_) {
       if (resumed && widget.state.loggedIn) {

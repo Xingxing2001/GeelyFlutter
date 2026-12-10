@@ -99,133 +99,152 @@ class _ClimateState extends State<_ClimateBody>
 
   Widget _page(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final width = MediaQuery.sizeOf(context).width;
-    // Short screens keep the controls; the picture gives way.
-    final height = (width / CockpitScene.aspect).clamp(
-      120.0,
-      MediaQuery.sizeOf(context).height * .36,
-    );
     return Scaffold(
-      extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
         title: Text('空调', style: type(19, weight: FontWeight.w600)),
       ),
       bottomNavigationBar: _actions(context),
-      body: ListView(
-        clipBehavior: Clip.none,
-        padding: EdgeInsets.fromLTRB(
-          20,
-          MediaQuery.paddingOf(context).top + kToolbarHeight - 14,
-          20,
-          12,
-        ),
-        children: [
-          SizedBox(
-            height: height,
-            child: OverflowBox(
-              maxWidth: width,
-              maxHeight: double.infinity,
-              alignment: Alignment.center,
-              child: ExcludeSemantics(
-                child: SizedBox(
-                  width: width,
-                  child: CockpitScene(
-                    air: warmthColor(warmth(temp)),
-                    flow: air,
-                    strength: () => ((airEnd - air.value) / .4).clamp(0.0, 1.0),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Center(child: _status(context)),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              _step('降低温度', Icons.remove_rounded, temp - .5),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          temp.toStringAsFixed(1),
-                          style: type(
-                            86,
-                            weight: FontWeight.w200,
-                          ).copyWith(letterSpacing: -3, height: 1.1),
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      height:
+                          (box.maxHeight -
+                                  350 *
+                                      MediaQuery.textScalerOf(context).scale(1))
+                              .clamp(48.0, 300.0),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: SizedBox(
+                              width: 390,
+                              child: CockpitScene(
+                                air: warmthColor(warmth(temp)),
+                                flow: air,
+                                strength: () =>
+                                    ((airEnd - air.value) / .4).clamp(0.0, 1.0),
+                              ),
+                            ),
+                          ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 16, left: 4),
-                          child: Text(
-                            '°C',
-                            style: type(20, color: colors.onSurfaceVariant),
+                      ),
+                    ),
+                    Center(child: _status(context)),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _step('降低温度', Icons.remove_rounded, temp - .5),
+                        Expanded(
+                          child: ExcludeSemantics(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    temp.toStringAsFixed(1),
+                                    style: type(
+                                      60,
+                                      weight: FontWeight.w200,
+                                    ).copyWith(letterSpacing: -3, height: 1.1),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: 10,
+                                      left: 4,
+                                    ),
+                                    child: Text(
+                                      '°C',
+                                      style: type(
+                                        20,
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        _step('升高温度', Icons.add_rounded, temp + .5),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    TempRuler(key: ruler, value: temp, onChanged: change),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        _preset('强冷', Icons.ac_unit_rounded, climateMin),
+                        const SizedBox(width: 10),
+                        _preset('舒适', Icons.spa_outlined, 24),
+                        const SizedBox(width: 10),
+                        _preset('强热', Icons.wb_sunny_outlined, climateMax),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    SoftCard(
+                      padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
+                      child: Row(
+                        children: [
+                          Text(
+                            '时长',
+                            style: type(14, color: colors.onSurfaceVariant),
+                          ),
+                          const SizedBox(width: 16),
+                          for (final n in [10, 15, 20])
+                            Expanded(child: _segment(n)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _link(
+                            '座椅',
+                            '加热 · 通风',
+                            Icons.airline_seat_recline_extra_rounded,
+                            () => pushPage(
+                              context,
+                              SeatPage(state: widget.state),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _link(
+                            '座舱通风',
+                            '快速换气',
+                            Icons.air_rounded,
+                            widget.state.remoteBlocked
+                                ? null
+                                : () => runControl(
+                                    context,
+                                    widget.state,
+                                    ControlCommand.ventilation(true),
+                                  ),
                           ),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
-              _step('升高温度', Icons.add_rounded, temp + .5),
-            ],
-          ),
-          const SizedBox(height: 4),
-          TempRuler(key: ruler, value: temp, onChanged: change),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              _preset('强冷', Icons.ac_unit_rounded, climateMin),
-              const SizedBox(width: 10),
-              _preset('舒适', Icons.spa_outlined, 24),
-              const SizedBox(width: 10),
-              _preset('强热', Icons.wb_sunny_outlined, climateMax),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SoftCard(
-            padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-            child: Row(
-              children: [
-                Text('时长', style: type(14, color: colors.onSurfaceVariant)),
-                const SizedBox(width: 16),
-                for (final n in [10, 15, 20]) Expanded(child: _segment(n)),
-              ],
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _link(
-                  '座椅',
-                  '加热 · 通风',
-                  Icons.airline_seat_recline_extra_rounded,
-                  () => pushPage(context, SeatPage(state: widget.state)),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _link(
-                  '座舱通风',
-                  '快速换气',
-                  Icons.air_rounded,
-                  widget.state.remoteBlocked
-                      ? null
-                      : () => runControl(
-                          context,
-                          widget.state,
-                          ControlCommand.ventilation(true),
-                        ),
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -368,7 +387,7 @@ class _ClimateState extends State<_ClimateBody>
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  vertical: 14,
+                  vertical: 11,
                   horizontal: 6,
                 ),
                 child: FittedBox(
@@ -412,7 +431,7 @@ class _ClimateState extends State<_ClimateBody>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 4),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
             color: colors.onSurface.withValues(alpha: on ? 1 : 0),
             borderRadius: BorderRadius.circular(15),
@@ -443,18 +462,19 @@ class _ClimateState extends State<_ClimateBody>
             child: InkWell(
               onTap: f,
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
-                    IconBadge(icon),
+                    Icon(icon, size: 22),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(title, style: type(14, weight: FontWeight.w500)),
-                          const SizedBox(height: 4),
-                          Text(sub, style: type(12, color: mutedOf(context))),
                         ],
                       ),
                     ),
@@ -573,7 +593,7 @@ class TempRulerState extends State<TempRuler>
             glide(pos.value - d.velocity.pixelsPerSecond.dx / 900, mine: true);
           },
           child: SizedBox(
-            height: 88,
+            height: 66,
             width: double.infinity,
             child: CustomPaint(
               painter: _RulerPainter(
@@ -615,7 +635,7 @@ class _RulerPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     c.clipRect(Offset.zero & s);
-    c.translate(0, 13);
+    c.translate(0, 2);
     final mid = s.width / 2;
     for (var v = climateMin; v <= climateMax; v += .5) {
       final x = mid + (v - pos.value) * 2 * TempRuler.tick;

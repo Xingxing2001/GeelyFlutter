@@ -5,6 +5,7 @@ import '../models/control_command.dart';
 import 'components.dart';
 import 'control_pages.dart';
 import 'design.dart';
+import 'cabin_assets.dart';
 
 enum SeatMode {
   heat('加热', Icons.local_fire_department_outlined, Color(0xffff5f1f)),
@@ -93,161 +94,195 @@ class _SeatPageState extends State<_SeatBody>
     final current = level(seat);
     return AppPage(
       title: '座椅',
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-        children: [
-          SeatCabin(
-            selected: seat,
-            mode: mode,
-            levels: [level(0), level(1)],
-            pulse: pulse,
-            onSelect: (s) => change(() => seat = s),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var s = 0; s < 2; s++) ...[
-                if (s > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: _choice(
-                    selected: s == seat,
-                    color: const Color(0xff2998ff),
-                    label: '${names[s]}座椅',
-                    onTap: () => change(() => seat = s),
-                    child: Text(
-                      names[s],
-                      style: type(14, weight: FontWeight.w500),
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              for (final m in [SeatMode.heat, SeatMode.vent]) ...[
-                if (m != SeatMode.heat) const SizedBox(width: 10),
-                Expanded(
-                  child: _choice(
-                    selected: m == mode,
-                    color: m.color,
-                    label: '座椅${m.label}',
-                    onTap: () => change(() => mode = m),
-                    child: Column(
-                      children: [
-                        Icon(
-                          m.icon,
-                          size: 26,
-                          color: m == mode ? m.color : colors.onSurfaceVariant,
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final controlsHeight = 388 + (textScale - 1).clamp(0, 2) * 170;
+            final modelHeight = (constraints.maxHeight - controlsHeight).clamp(
+              100.0,
+              430.0,
+            );
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: modelHeight,
+                    child: Center(
+                      child: AspectRatio(
+                        aspectRatio: 1184 / 1312,
+                        child: SeatCabin(
+                          selected: seat,
+                          mode: mode,
+                          levels: [level(0), level(1)],
+                          pulse: pulse,
+                          onSelect: (s) => change(() => seat = s),
                         ),
-                        const SizedBox(height: 8),
-                        Text(m.label, style: type(14, weight: FontWeight.w500)),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 24),
-          if (target == null)
-            InfoBanner(
-              mode == SeatMode.massage
-                  ? '暂不支持远程按摩。吉利远程接口没有提供该功能，画面仅为效果展示，请在车内中控屏操作。'
-                  : '副驾座椅不支持远程通风，可切换到主驾。',
-            )
-          else ...[
-            Text(
-              '${names[seat]}${mode.label}挡位${current > 0
-                  ? sent[target] == current
-                        ? ' · 已设置 $current 挡'
-                        : ' · 预览 $current 挡'
-                  : ''}',
-              style: type(16, weight: FontWeight.w600),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                for (var i = 0; i <= 3; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _choice(
-                      selected: i == current,
-                      color: mode.color,
-                      label: i == 0 ? '关闭' : '$i 挡',
-                      onTap: () => change(() => levels[target] = i),
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            height: 24,
-                            child: i == 0
-                                ? Icon(
-                                    Icons.power_settings_new_rounded,
-                                    size: 22,
-                                    color: colors.onSurfaceVariant,
-                                  )
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      for (var b = 1; b <= 3; b++)
-                                        Container(
-                                          width: 5,
-                                          height: 6.0 + b * 5,
-                                          margin: const EdgeInsets.symmetric(
-                                            horizontal: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: b <= i
-                                                ? mode.color
-                                                : colors.outlineVariant,
-                                            borderRadius: BorderRadius.circular(
-                                              3,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(i == 0 ? '关闭' : '$i 挡', style: type(13)),
-                        ],
                       ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (var s = 0; s < 2; s++) ...[
+                        if (s > 0) const SizedBox(width: 10),
+                        Expanded(
+                          child: _choice(
+                            selected: s == seat,
+                            color: const Color(0xff2998ff),
+                            label: '${names[s]}座椅',
+                            onTap: () => change(() => seat = s),
+                            child: Text(
+                              names[s],
+                              style: type(14, weight: FontWeight.w500),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final m in [SeatMode.heat, SeatMode.vent]) ...[
+                        if (m != SeatMode.heat) const SizedBox(width: 10),
+                        Expanded(
+                          child: _choice(
+                            selected: m == mode,
+                            color: m.color,
+                            label: '座椅${m.label}',
+                            onTap: () => change(() => mode = m),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  m.icon,
+                                  size: 22,
+                                  color: m == mode
+                                      ? m.color
+                                      : colors.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  m.label,
+                                  style: type(14, weight: FontWeight.w500),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (target == null)
+                    InfoBanner(
+                      mode == SeatMode.massage
+                          ? '暂不支持远程按摩。吉利远程接口没有提供该功能，画面仅为效果展示，请在车内中控屏操作。'
+                          : '副驾座椅不支持远程通风，可切换到主驾。',
+                    )
+                  else ...[
+                    Text(
+                      '${names[seat]}${mode.label}挡位${current > 0
+                          ? sent[target] == current
+                                ? ' · 已设置 $current 挡'
+                                : ' · 预览 $current 挡'
+                          : ''}',
+                      style: type(16, weight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        for (var i = 0; i <= 3; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: _choice(
+                              selected: i == current,
+                              color: mode.color,
+                              label: i == 0 ? '关闭' : '$i 挡',
+                              onTap: () => change(() => levels[target] = i),
+                              child: Column(
+                                children: [
+                                  SizedBox(
+                                    height: 24,
+                                    child: i == 0
+                                        ? Icon(
+                                            Icons.power_settings_new_rounded,
+                                            size: 22,
+                                            color: colors.onSurfaceVariant,
+                                          )
+                                        : Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.end,
+                                            children: [
+                                              for (var b = 1; b <= 3; b++)
+                                                Container(
+                                                  width: 5,
+                                                  height: 6.0 + b * 5,
+                                                  margin:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: b <= i
+                                                        ? mode.color
+                                                        : colors.outlineVariant,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          3,
+                                                        ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(i == 0 ? '关闭' : '$i 挡', style: type(13)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: widget.state.remoteBlocked
+                          ? null
+                          : () async {
+                              setState(() => sent.remove(target));
+                              final done = await runControl(
+                                context,
+                                widget.state,
+                                ControlCommand.seat(target, current),
+                              );
+                              if (done && mounted) {
+                                setState(() => sent[target] = current);
+                              }
+                            },
+                      child: Text(
+                        current == 0
+                            ? '关闭${names[seat]}${mode.label}'
+                            : '开启${names[seat]}${mode.label} $current 挡',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      current == 0 ? '选择挡位后确认' : '运行 15 分钟后自动关闭',
+                      textAlign: TextAlign.center,
+                      style: type(12, color: colors.onSurfaceVariant),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-            const SizedBox(height: 22),
-            FilledButton(
-              onPressed: widget.state.remoteBlocked
-                  ? null
-                  : () async {
-                      setState(() => sent.remove(target));
-                      final done = await runControl(
-                        context,
-                        widget.state,
-                        ControlCommand.seat(target, current),
-                      );
-                      if (done && mounted) {
-                        setState(() => sent[target] = current);
-                      }
-                    },
-              child: Text(
-                current == 0
-                    ? '关闭${names[seat]}${mode.label}'
-                    : '开启${names[seat]}${mode.label} $current 挡',
               ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              current == 0 ? '选好挡位后点按钮发送到车辆' : '运行 15 分钟后自动关闭，点按钮后才会发送到车辆',
-              textAlign: TextAlign.center,
-              style: type(12, color: colors.onSurfaceVariant),
-            ),
-          ],
-        ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -269,7 +304,8 @@ class _SeatPageState extends State<_SeatBody>
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        constraints: const BoxConstraints(minHeight: 48),
         alignment: Alignment.center,
         decoration: premiumSurface(
           context,
@@ -305,12 +341,7 @@ class SeatCabin extends StatelessWidget {
       builder: (context, box) => Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(
-            'assets/images/cabin/seat-model.png',
-            fit: BoxFit.fill,
-            cacheWidth: 1184,
-            excludeFromSemantics: true,
-          ),
+          Image(image: seatModel, fit: BoxFit.fill, excludeFromSemantics: true),
           for (var s = 0; s < 2; s++)
             Positioned(
               left: box.maxWidth * (s == 0 ? .16 : .56),

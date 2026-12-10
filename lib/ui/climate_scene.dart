@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'cabin_assets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Modeled dual-display cockpit with temperature preview airflow.
@@ -46,9 +47,8 @@ class CockpitScene extends StatelessWidget {
               stops: [0, .14, .78, 1],
             ).createShader(rect),
             blendMode: BlendMode.dstIn,
-            child: Image.asset(
-              'assets/images/cabin/cockpit-model.png',
-              cacheWidth: 1440,
+            child: Image(
+              image: cockpitModel,
               fit: BoxFit.fill,
               excludeFromSemantics: true,
             ),
