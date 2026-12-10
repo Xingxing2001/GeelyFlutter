@@ -488,9 +488,61 @@ class HealthPage extends StatelessWidget {
                 SizedBox(
                   height:
                       (box.maxHeight -
-                              170 * (MediaQuery.textScalerOf(c).scale(14) / 14))
-                          .clamp(400.0, 720.0),
+                              360 * (MediaQuery.textScalerOf(c).scale(14) / 14))
+                          .clamp(180.0, 460.0),
                   child: HealthModel(state: state),
+                ),
+                const SizedBox(height: 8),
+                ReadingGrid([
+                  Reading(
+                    Icons.battery_charging_full_rounded,
+                    '蓄电池电压',
+                    state.value('additionalMaintenanceStatus', 'voltage'),
+                    'V',
+                  ),
+                  Reading(
+                    Icons.water_drop_outlined,
+                    '冷却液温度',
+                    state.value('runningStatus', 'engineCoolantTemperature'),
+                    '°C',
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('总里程', style: type(12, color: mutedOf(c))),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${state.value('additionalMaintenanceStatus', 'odometer')} km',
+                            style: type(16, weight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 30,
+                      color: Theme.of(c).colorScheme.outlineVariant,
+                    ),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('车内温度', style: type(12, color: mutedOf(c))),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${state.value('climateStatus', 'interiorTemp')} °C',
+                            style: type(16, weight: FontWeight.w500),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 Material(

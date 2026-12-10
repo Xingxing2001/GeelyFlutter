@@ -21,24 +21,6 @@ class HealthModel extends StatelessWidget {
       );
       final readings = [
         (
-          '蓄电池电压',
-          state.value('additionalMaintenanceStatus', 'voltage'),
-          'V',
-          true,
-          .08,
-          const Offset(.25, .13),
-          '',
-        ),
-        (
-          '冷却液温度',
-          state.value('runningStatus', 'engineCoolantTemperature'),
-          '°C',
-          false,
-          .08,
-          const Offset(.76, .13),
-          '',
-        ),
-        (
           '左前轮',
           tirePressure(state, 'Driver'),
           'bar · ${tireTemperature(state, 'Driver')} °C',
@@ -55,24 +37,6 @@ class HealthModel extends StatelessWidget {
           .29,
           const Offset(.88, .27),
           'Passenger',
-        ),
-        (
-          '车内温度',
-          state.value('climateStatus', 'interiorTemp'),
-          '°C',
-          true,
-          .53,
-          const Offset(.40, .49),
-          '',
-        ),
-        (
-          '总里程',
-          state.value('additionalMaintenanceStatus', 'odometer'),
-          'km',
-          false,
-          .53,
-          const Offset(.60, .55),
-          '',
         ),
         (
           '左后轮',
@@ -118,12 +82,10 @@ class HealthModel extends StatelessWidget {
               right: r.$4 ? null : 0,
               top: car.top + car.height * r.$5 - 22,
               child: Semantics(
-                button: r.$7.isNotEmpty,
+                button: true,
                 label: '${r.$1} ${r.$2} ${r.$3}',
                 child: InkWell(
-                  onTap: r.$7.isEmpty
-                      ? null
-                      : () => showTyreDetails(c, state, r.$7),
+                  onTap: () => showTyreDetails(c, state, r.$7),
                   child: SizedBox(
                     width: 94,
                     child: Column(
@@ -138,7 +100,7 @@ class HealthModel extends StatelessWidget {
                           style: type(
                             18,
                             weight: FontWeight.w500,
-                            color: r.$7.isNotEmpty && tireWarning(state, r.$7)
+                            color: tireWarning(state, r.$7)
                                 ? Theme.of(c).colorScheme.error
                                 : null,
                           ),
