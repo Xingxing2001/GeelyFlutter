@@ -169,6 +169,53 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
     return v == null || '$v'.trim().isEmpty ? '—' : '$v';
   }
 
+  Widget _profileCard(
+    BuildContext c, {
+    required Widget child,
+    EdgeInsets padding = const EdgeInsets.all(14),
+  }) => Material(
+    color: Theme.of(c).brightness == Brightness.dark
+        ? const Color(0xff181a20)
+        : Colors.white,
+    borderRadius: BorderRadius.circular(14),
+    child: Padding(padding: padding, child: child),
+  );
+
+  Widget _detailRow(
+    BuildContext c,
+    IconData icon,
+    String title,
+    String value, {
+    bool divider = true,
+  }) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          children: [
+            Icon(icon, size: 21, color: mutedOf(c)),
+            const SizedBox(width: 12),
+            Text(title, style: type(14)),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: type(14, color: mutedOf(c)),
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (divider)
+        Divider(
+          height: 1,
+          thickness: .5,
+          color: Theme.of(c).colorScheme.outlineVariant.withValues(alpha: .5),
+        ),
+    ],
+  );
+
   @override
   Widget build(BuildContext c) => AppPage(
     title: '车辆资料',
@@ -221,88 +268,181 @@ class _VehicleDetailsState extends State<VehicleDetailsPage> {
                 ),
               ),
               const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(
+                      c,
+                    ).colorScheme.onSurface.withValues(alpha: .05),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.directions_car_outlined,
+                        size: 15,
+                        color: mutedOf(c),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(state.plate, style: type(13, color: mutedOf(c))),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
               Row(
                 children: [
-                  Icon(
-                    Icons.directions_car_outlined,
-                    size: 16,
-                    color: mutedOf(c),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(state.plate, style: type(13, color: mutedOf(c))),
+                  for (final entry in const {
+                    0: '资料',
+                    1: '状态',
+                    2: '轮胎',
+                    3: '动力',
+                  }.entries)
+                    Expanded(
+                      child: Semantics(
+                        selected: section == entry.key,
+                        child: InkWell(
+                          onTap: () => setState(() => section = entry.key),
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Text(
+                                  entry.value,
+                                  style: type(
+                                    16,
+                                    weight: section == entry.key
+                                        ? FontWeight.w600
+                                        : FontWeight.w400,
+                                    color: section == entry.key
+                                        ? Theme.of(c).colorScheme.primary
+                                        : mutedOf(c),
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                height: 3,
+                                width: 42,
+                                decoration: BoxDecoration(
+                                  color: section == entry.key
+                                      ? Theme.of(c).colorScheme.primary
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 24),
-              Segmented<int>(
-                options: const {0: '车辆资料', 1: '车辆状态', 2: '轮胎', 3: '动力'},
-                value: section,
-                onChanged: (v) => setState(() => section = v),
-              ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               if (section == 0) ...[
-                SoftCard(
+                _profileCard(
+                  c,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 12,
                   ),
                   child: Column(
                     children: [
-                      InfoRow(
+                      _detailRow(
+                        c,
+                        Icons.directions_car_outlined,
                         '车型',
                         field('modelName') == '—'
                             ? field('seriesName')
                             : field('modelName'),
                       ),
-                      InfoRow('车身颜色', field('colorName')),
-                      InfoRow('车辆关系', car['ownerFlag'] == true ? '车主' : '授权车辆'),
-                      InfoRow('品牌', field('brandName')),
+                      _detailRow(
+                        c,
+                        Icons.palette_outlined,
+                        '车身颜色',
+                        field('colorName'),
+                      ),
+                      _detailRow(
+                        c,
+                        Icons.person_outline,
+                        '车辆关系',
+                        car['ownerFlag'] == true ? '车主' : '授权车辆',
+                      ),
+                      _detailRow(
+                        c,
+                        Icons.verified_outlined,
+                        '品牌',
+                        field('brandName'),
+                        divider: details['energyType'] != null,
+                      ),
                       if (details['energyType'] != null)
-                        InfoRow('能源类型', field('energyType')),
+                        _detailRow(
+                          c,
+                          Icons.bolt_outlined,
+                          '能源类型',
+                          field('energyType'),
+                          divider: false,
+                        ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                SoftCard(
-                  child: Column(
+                _profileCard(
+                  c,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Text('车架号', style: type(13, color: mutedOf(c))),
-                          const Spacer(),
-                          IconButton(
-                            tooltip: reveal ? '隐藏车架号' : '显示车架号',
-                            onPressed: () => setState(() => reveal = !reveal),
-                            icon: Icon(
-                              reveal
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              size: 20,
+                      Icon(Icons.badge_outlined, size: 22, color: mutedOf(c)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '车辆识别代号（VIN）',
+                              style: type(12, color: mutedOf(c)),
                             ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SelectableText(
+                            const SizedBox(height: 6),
+                            SelectableText(
                               reveal
                                   ? (vin.isEmpty ? '—' : vin)
                                   : vin.length >= 6
                                   ? '•••••• ${vin.substring(vin.length - 6)}'
                                   : '—',
-                              style: type(15, weight: FontWeight.w500),
+                              style: type(14, weight: FontWeight.w500),
                             ),
-                          ),
-                          if (reveal && vin.isNotEmpty)
-                            IconButton(
-                              tooltip: '复制车架号',
-                              onPressed: () {
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: reveal ? '隐藏车架号' : '显示车架号',
+                        onPressed: () => setState(() => reveal = !reveal),
+                        icon: Icon(
+                          reveal
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                          size: 20,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: '复制车架号',
+                        onPressed: reveal && vin.isNotEmpty
+                            ? () {
                                 Clipboard.setData(ClipboardData(text: vin));
                                 toast(c, '车架号已复制', success: true);
-                              },
-                              icon: const Icon(Icons.copy_outlined, size: 20),
-                            ),
-                        ],
+                              }
+                            : null,
+                        icon: const Icon(Icons.copy_outlined, size: 19),
                       ),
                     ],
                   ),

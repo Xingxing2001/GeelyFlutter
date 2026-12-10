@@ -57,6 +57,17 @@ void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
   setUpAll(() async {
     if (!const bool.fromEnvironment('REVIEW_SHOTS')) return;
+    final barlow = FontLoader('Barlow');
+    for (final weight in [200, 300, 400, 500, 600]) {
+      barlow.addFont(
+        Future.value(
+          ByteData.sublistView(
+            await File('assets/fonts/Barlow-$weight.ttf').readAsBytes(),
+          ),
+        ),
+      );
+    }
+    await barlow.load();
     for (final family in ['sans-serif', 'Roboto']) {
       await (FontLoader(family)..addFont(
             Future.value(
@@ -147,8 +158,30 @@ void main() {
         await tester.tap(find.text('取消'));
         await tester.pumpAndSettle();
         expect(find.text('解锁车门'), findsNothing);
-        await show(VehicleDetailsPage(state: state), 'vehicle');
-        await tester.tap(find.text('车辆状态'));
+        for (final entry in ['执行成功', '结果待确认', '执行失败'].indexed) {
+          await state.garage.upsert('commands', state.vin, {
+            'id': 'prototype-${entry.$1}',
+            'title': ['关闭车窗', '开启空调', '闪灯寻车'][entry.$1],
+            'stage': entry.$2,
+            'time': DateTime.now()
+                .subtract(Duration(minutes: entry.$1 * 30))
+                .toIso8601String(),
+          });
+        }
+        await show(CommandHistoryPage(state: state), 'commands-1.1.17');
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.schedule_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.cancel_outlined), findsOneWidget);
+        await tester.tap(find.text('成功'));
+        await tester.pumpAndSettle();
+        expect(find.text('关闭车窗'), findsOneWidget);
+        expect(find.text('开启空调'), findsNothing);
+        await tester.tap(find.text('未完成'));
+        await tester.pumpAndSettle();
+        expect(find.text('关闭车窗'), findsNothing);
+        expect(find.text('开启空调'), findsOneWidget);
+        await show(VehicleDetailsPage(state: state), 'vehicle-1.1.17');
+        await tester.tap(find.text('状态'));
         await tester.pumpAndSettle();
         expect(find.text('总里程'), findsOneWidget);
         if (scenario.$2 == 1) {

@@ -636,10 +636,52 @@ class _CommandHistoryState extends State<CommandHistoryPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Segmented<int>(
-              options: const {0: '全部', 1: '成功', 2: '其他'},
-              value: filter,
-              onChanged: (v) => setState(() => filter = v),
+            Row(
+              children: [
+                for (final entry in const {
+                  0: '全部',
+                  1: '成功',
+                  2: '未完成',
+                }.entries) ...[
+                  if (entry.key > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: Semantics(
+                      selected: filter == entry.key,
+                      button: true,
+                      child: Material(
+                        color: filter == entry.key
+                            ? Theme.of(
+                                c,
+                              ).colorScheme.primary.withValues(alpha: .12)
+                            : Theme.of(
+                                c,
+                              ).colorScheme.onSurface.withValues(alpha: .04),
+                        borderRadius: BorderRadius.circular(13),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(13),
+                          onTap: () => setState(() => filter = entry.key),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(
+                              entry.value,
+                              textAlign: TextAlign.center,
+                              style: type(
+                                14,
+                                weight: filter == entry.key
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                color: filter == entry.key
+                                    ? Theme.of(c).colorScheme.primary
+                                    : mutedOf(c),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 20),
             if (rows.isEmpty) EmptyView(filter == 0 ? '暂无车控记录' : '暂无此类记录', ''),
@@ -647,9 +689,20 @@ class _CommandHistoryState extends State<CommandHistoryPage> {
               if (date != _day(r['time']))
                 Padding(
                   padding: const EdgeInsets.only(top: 12, bottom: 8),
-                  child: Text(
-                    date = _day(r['time']),
-                    style: type(13, color: mutedOf(c)),
+                  child: Row(
+                    children: [
+                      Text(
+                        date = _day(r['time']),
+                        style: type(13, color: mutedOf(c)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Divider(
+                          thickness: .5,
+                          color: Theme.of(c).colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               Material(
@@ -661,11 +714,17 @@ class _CommandHistoryState extends State<CommandHistoryPage> {
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Row(
                       children: [
-                        Icon(
-                          _icon('${r['title']}'),
-                          size: 25,
-                          color: Theme.of(c).colorScheme.onSurface,
-                        ),
+                        if ('${r['title']}'.contains('窗'))
+                          WindowControlIcon(
+                            target: 'window',
+                            color: Theme.of(c).colorScheme.onSurface,
+                          )
+                        else
+                          Icon(
+                            _icon('${r['title']}'),
+                            size: 25,
+                            color: Theme.of(c).colorScheme.onSurface,
+                          ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
@@ -677,19 +736,16 @@ class _CommandHistoryState extends State<CommandHistoryPage> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                displayTime(r['time']),
+                                _time(r['time']),
                                 style: type(12, color: mutedOf(c)),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '${r['stage'] ?? '结果待确认'}',
-                            textAlign: TextAlign.end,
-                            style: type(12, color: _color(c, '${r['stage']}')),
-                          ),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 138),
+                          child: _status(c, '${r['stage'] ?? '结果待确认'}'),
                         ),
                         const SizedBox(width: 4),
                         Icon(
@@ -733,13 +789,48 @@ class _CommandHistoryState extends State<CommandHistoryPage> {
       : title.contains('窗') || title.contains('帘')
       ? Icons.window_outlined
       : Icons.lock_outline_rounded;
-  Color _color(BuildContext c, String stage) => stage == '执行成功'
-      ? (Theme.of(c).brightness == Brightness.dark
-            ? const Color(0xff50cca0)
-            : const Color(0xff167346))
-      : stage == '执行失败'
-      ? Theme.of(c).colorScheme.error
-      : mutedOf(c);
+  String _time(dynamic value) {
+    final t = DateTime.tryParse('$value')?.toLocal();
+    return t == null
+        ? '时间未知'
+        : '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  Widget _status(BuildContext c, String stage) {
+    final dark = Theme.of(c).brightness == Brightness.dark;
+    final success = stage == '执行成功', failure = stage == '执行失败';
+    final color = success
+        ? (dark ? const Color(0xff6ad4a3) : const Color(0xff27805a))
+        : failure
+        ? Theme.of(c).colorScheme.error
+        : (dark ? const Color(0xffe8bc69) : const Color(0xff946518));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: dark ? .16 : .09),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            success
+                ? Icons.check_rounded
+                : failure
+                ? Icons.cancel_outlined
+                : Icons.schedule_rounded,
+            size: 14,
+            color: color,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(stage, style: type(12, color: color)),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _details(BuildContext c, Map<String, dynamic> row) {
     final vin = widget.state.vin, scope = widget.state.garage.accountKey;
     showModalBottomSheet(
