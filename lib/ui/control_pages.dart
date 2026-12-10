@@ -3,6 +3,7 @@ import '../services/control_service.dart';
 import '../models/app_state.dart';
 import '../models/control_command.dart';
 import 'components.dart';
+import 'window_scene.dart';
 import 'control_feedback.dart';
 import 'design.dart';
 import 'seat_page.dart';
@@ -497,8 +498,6 @@ class _WindowsBody extends StatefulWidget {
 class _WindowsState extends State<_WindowsBody> {
   String target = 'window';
   AppState get state => widget.state;
-  bool get _dark => Theme.of(context).brightness == Brightness.dark;
-  Color get open => _dark ? const Color(0xffffb35c) : const Color(0xffb25e00);
   Color get xrayTint => xrayTintOf(context);
   static const options = {
     'window': ('全部车窗', Icons.window_outlined),
@@ -514,272 +513,153 @@ class _WindowsState extends State<_WindowsBody> {
     return v == null || !v.isFinite || v < 0 || v > 100 ? null : v;
   }
 
-  bool? flag(String key) {
-    final g = state.status['drivingSafetyStatus'];
-    return switch ('${g is Map ? g[key] : null}') {
-      '1' || 'true' => true,
-      '0' || 'false' => false,
-      _ => null,
-    };
-  }
-
   @override
   Widget build(BuildContext c) {
     final colors = Theme.of(c).colorScheme;
-    const windows = [
-      ('winPosDriver', '主驾', 'win_frontL', true, 0.36),
-      ('winPosPassenger', '副驾', 'win_frontR', false, 0.36),
-      ('winPosDriverRear', '左后', 'win_rearL', true, 0.56),
-      ('winPosPassengerRear', '右后', 'win_rearR', false, 0.56),
-    ];
-    final doors = [
-      for (final k in [
-        'doorOpenStatusDriver',
-        'doorOpenStatusPassenger',
-        'doorOpenStatusDriverRear',
-        'doorOpenStatusPassengerRear',
-      ])
-        flag(k),
-    ];
-    final door = doors.contains(true)
-        ? true
-        : doors.every((d) => d == false)
-        ? false
-        : null;
-    // With a window down, closing is what the owner came for.
-    final closeFirst =
-        (target == 'window' || target == 'ventilate') &&
-        windows.any((w) => (position(w.$1) ?? 0) > 0);
-    final hood = flag('engineHoodOpenStatus'), trunk = flag('trunkOpenStatus');
-    final glow = {
-      for (final w in windows)
-        if ((position(w.$1) ?? 0) > 0) w.$3: open,
-      if (hood == true) 'hood': open,
-      if (trunk == true) 'trunk': open,
-      if (target == 'sunroof' || target == 'sunshade')
-        'sunroof': xrayTint.withValues(alpha: .8),
-      if (target == 'window' || target == 'ventilate')
-        for (final w in windows)
-          if ((position(w.$1) ?? 0) == 0) w.$3: xrayTint.withValues(alpha: .7),
-    };
-    final stage =
-        (MediaQuery.sizeOf(c).height * .46).clamp(300.0, 460.0) +
-        (MediaQuery.textScalerOf(c).scale(15) - 15).clamp(0.0, 60.0) * 8;
+    final positions = {for (final w in windowSeats) w.$1: position(w.$1)};
+    final anyOpen = positions.values.any((v) => v != null && v > 0);
+    final allKnown = positions.values.every((v) => v != null);
+    final closeFirst = (target == 'window' || target == 'ventilate') && anyOpen;
     final allowed =
         state.loggedIn &&
         !state.busy &&
         !state.remoteBlocked &&
         state.supported(ControlCommand.window(target, true).capabilities);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-      children: [
-        SizedBox(
-          height: stage,
-          child: Stack(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 64),
-                child: Center(child: XrayView(glow: glow)),
-              ),
-              for (final w in windows)
-                Positioned(
-                  left: w.$4 ? 0 : null,
-                  right: w.$4 ? null : 0,
-                  top: stage * w.$5 - 26,
-                  child: _tag(
-                    c,
-                    w.$2,
-                    position(w.$1) == null
-                        ? '未知'
-                        : position(w.$1) == 0
-                        ? '已关闭'
-                        : '已开启',
-                    (position(w.$1) ?? 0) > 0,
-                    w.$4,
-                  ),
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (c, box) {
+          final scale = MediaQuery.textScalerOf(c).scale(14) / 14;
+          final stage = (box.maxHeight - 260 * scale).clamp(150.0, 560.0);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: stage,
+                  child: WindowScene(positions: positions),
                 ),
-              Positioned(
-                left: 0,
-                top: stage * .06,
-                child: _tag(
-                  c,
-                  '引擎盖',
-                  hood == null
-                      ? '未知'
-                      : hood
-                      ? '已打开'
-                      : '已关闭',
-                  hood == true,
-                  true,
-                ),
-              ),
-              Positioned(
-                left: 0,
-                top: stage * .88 - 20,
-                child: _tag(
-                  c,
-                  '车门',
-                  door == null
-                      ? '未知'
-                      : door
-                      ? '已打开'
-                      : '已关闭',
-                  door == true,
-                  true,
-                ),
-              ),
-              Positioned(
-                right: 0,
-                top: stage * .88 - 20,
-                child: _tag(
-                  c,
-                  '后备厢',
-                  trunk == null
-                      ? '未知'
-                      : trunk
-                      ? '已打开'
-                      : '已关闭',
-                  trunk == true,
-                  false,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Center(
-          child: Text(
-            '车辆上报 ${state.updateTime}',
-            style: type(12, color: colors.onSurfaceVariant),
-          ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            for (final (i, e) in options.entries.indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: target == e.key,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => target = e.key),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 14,
-                        horizontal: 4,
-                      ),
-                      decoration: premiumSurface(
-                        c,
-                        radius: 18,
-                        accent: target == e.key ? xrayTint : null,
-                      ),
-                      child: Column(
-                        children: [
-                          Icon(
-                            e.value.$2,
-                            size: 24,
-                            color: target == e.key
-                                ? xrayTint
-                                : colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 8),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(e.value.$1, style: type(13)),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 14),
-        SoftCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                options[target]!.$1,
-                style: type(18, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  for (final on in [false, true]) ...[
-                    if (on) const SizedBox(width: 12),
-                    Expanded(
-                      child:
-                          (on != closeFirst
-                          ? FilledButton.new
-                          : OutlinedButton.new)(
-                            onPressed: allowed
-                                ? () => runControl(
-                                    context,
-                                    state,
-                                    ControlCommand.window(target, on),
-                                  )
-                                : null,
-                            child: Text(
-                              !on
-                                  ? '关闭'
-                                  : target == 'ventilate'
-                                  ? '微开'
-                                  : '打开',
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    for (final (i, e) in options.entries.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: target == e.key,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => target = e.key),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                                horizontal: 4,
+                              ),
+                              decoration: premiumSurface(
+                                c,
+                                radius: 18,
+                                accent: target == e.key ? xrayTint : null,
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    e.value.$2,
+                                    size: 24,
+                                    color: target == e.key
+                                        ? xrayTint
+                                        : colors.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(e.value.$1, style: type(13)),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                    ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-              if (!allowed)
+                ),
+                const SizedBox(height: 14),
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    state.isDriving
-                        ? '车辆行驶中，暂不可操作'
-                        : state.capability.isEmpty
-                        ? '车况同步后可操作'
-                        : state.busy || state.controlBusy
-                        ? '正在同步，请稍候'
-                        : '当前车辆暂不支持此操作',
-                    style: type(12, color: colors.onSurfaceVariant),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        options[target]!.$1,
+                        style: type(18, weight: FontWeight.w600),
+                      ),
+                      if (target == 'window' || target == 'ventilate') ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          anyOpen
+                              ? '已有车窗未关闭'
+                              : allKnown
+                              ? '车窗已全部关闭'
+                              : '车窗状态待同步',
+                          style: type(12, color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          for (final on in [false, true]) ...[
+                            if (on) const SizedBox(width: 12),
+                            Expanded(
+                              child:
+                                  (on != closeFirst
+                                  ? FilledButton.new
+                                  : OutlinedButton.new)(
+                                    onPressed: allowed
+                                        ? () => runControl(
+                                            context,
+                                            state,
+                                            ControlCommand.window(target, on),
+                                          )
+                                        : null,
+                                    child: Text(
+                                      !on
+                                          ? '关闭'
+                                          : target == 'ventilate'
+                                          ? '微开'
+                                          : '打开',
+                                    ),
+                                  ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (!allowed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            state.isDriving
+                                ? '车辆行驶中，暂不可操作'
+                                : state.capability.isEmpty
+                                ? '车况同步后可操作'
+                                : state.busy || state.controlBusy
+                                ? '正在同步，请稍候'
+                                : '当前车辆暂不支持此操作',
+                            style: type(12, color: colors.onSurfaceVariant),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
-          ),
-        ),
-      ],
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
-
-  Widget _tag(BuildContext c, String name, String status, bool on, bool left) =>
-      Semantics(
-        label: '$name$status',
-        excludeSemantics: true,
-        child: Column(
-          crossAxisAlignment: left
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.end,
-          children: [
-            Text(name, style: type(12, color: mutedOf(c))),
-            const SizedBox(height: 3),
-            Text(
-              status,
-              style: type(
-                15,
-                weight: FontWeight.w600,
-                color: on ? open : Theme.of(c).colorScheme.onSurface,
-              ),
-            ),
-          ],
-        ),
-      );
 }
 
 String openState(dynamic v) => '$v' == '0'

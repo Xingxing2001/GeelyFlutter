@@ -3,13 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xingyue_app/models/app_state.dart';
 import 'package:xingyue_app/ui/climate_page.dart';
 import 'package:xingyue_app/ui/seat_page.dart';
+import 'package:xingyue_app/ui/control_pages.dart';
 import 'app_test.dart' show TestClient;
 
 void main() {
   for (final size in [const Size(360, 640), const Size(390, 844)]) {
-    for (final seat in [false, true]) {
+    for (final page in [0, 1, 2]) {
       testWidgets(
-        '${seat ? 'seat' : 'climate'} controls fit $size without scrolling',
+        '${['climate', 'seat', 'windows'][page]} controls fit $size without scrolling',
         (tester) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
@@ -17,7 +18,11 @@ void main() {
           final state = AppState(TestClient())..starting = false;
           await tester.pumpWidget(
             MaterialApp(
-              home: seat ? SeatPage(state: state) : ClimatePage(state: state),
+              home: switch (page) {
+                1 => SeatPage(state: state),
+                2 => WindowsPage(state: state),
+                _ => ClimatePage(state: state),
+              },
             ),
           );
           await tester.pumpAndSettle();

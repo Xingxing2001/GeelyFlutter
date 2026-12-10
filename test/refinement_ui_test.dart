@@ -122,7 +122,7 @@ void main() {
 
         await show(WindowsPage(state: state), 'windows');
         final tags = [
-          for (final n in ['引擎盖', '主驾', '副驾', '左后', '右后', '车门', '后备厢'])
+          for (final n in ['主驾', '副驾', '左后', '右后'])
             tester.getRect(
               find.byWidgetPredicate(
                 (w) =>
