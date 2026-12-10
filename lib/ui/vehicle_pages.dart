@@ -545,37 +545,55 @@ class HealthPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Material(
-                  color: Colors.transparent,
-                  child: ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: Text(
-                      '车辆状态与保养',
-                      style: type(14, weight: FontWeight.w500),
-                    ),
+                SoftCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Row(
                     children: [
-                      VehicleStatusCard(state: state),
-                      const SizedBox(height: 12),
-                      ReadingGrid([
-                        Reading(
-                          Icons.build_outlined,
-                          '距保养里程',
-                          state.value(
-                            'additionalMaintenanceStatus',
-                            'distanceToService',
-                          ),
+                      for (final (index, entry) in const [
+                        (
+                          '剩余保养里程',
+                          'distanceToService',
                           'km',
+                          Icons.build_outlined,
                         ),
-                        Reading(
-                          Icons.event_outlined,
-                          '距保养天数',
-                          state.value(
-                            'additionalMaintenanceStatus',
-                            'daysToService',
+                        ('距保养天数', 'daysToService', '天', Icons.event_outlined),
+                      ].indexed) ...[
+                        if (index > 0) ...[
+                          Container(
+                            width: 1,
+                            height: 38,
+                            color: Theme.of(c).colorScheme.outlineVariant,
                           ),
-                          '天',
+                          const SizedBox(width: 16),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(entry.$4, size: 15, color: mutedOf(c)),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      entry.$1,
+                                      style: type(12, color: mutedOf(c)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '${state.value('additionalMaintenanceStatus', entry.$2)} ${entry.$3}',
+                                style: type(18, weight: FontWeight.w500),
+                              ),
+                            ],
+                          ),
                         ),
-                      ]),
+                      ],
                     ],
                   ),
                 ),
