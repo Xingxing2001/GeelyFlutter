@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart'
+    show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'dart:async';
 import 'services/app_log.dart';
 import 'api/geely_client.dart';
@@ -26,9 +28,84 @@ void main() {
   runApp(XingyueApp(state: AppState(GeelyClient())..initialize()));
 }
 
-class XingyueApp extends StatelessWidget {
+class XingyueApp extends StatefulWidget {
   final AppState state;
   const XingyueApp({super.key, required this.state});
+  @override
+  State<XingyueApp> createState() => _XingyueAppState();
+}
+
+class _XingyueAppState extends State<XingyueApp> with WidgetsBindingObserver {
+  AppState get state => widget.state;
+  static const _appearanceChannel = MethodChannel('xingyue/appearance');
+  Brightness? _nativeBrightness;
+  bool get _android =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  void _nativeTheme(dynamic value) {
+    final brightness = value == 'dark'
+        ? Brightness.dark
+        : value == 'light'
+        ? Brightness.light
+        : null;
+    if (mounted && brightness != null && brightness != _nativeBrightness) {
+      setState(() => _nativeBrightness = brightness);
+    }
+  }
+
+  Future<void> _readSystemTheme() async {
+    if (!_android) return;
+    try {
+      _nativeTheme(await _appearanceChannel.invokeMethod<String>('brightness'));
+    } on PlatformException {
+      /* Use Flutter's platform brightness. */
+    } on MissingPluginException {
+      /* Other platforms and widget tests. */
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (_android) {
+      _appearanceChannel.setMethodCallHandler((call) async {
+        if (call.method == 'changed') _nativeTheme(call.arguments);
+      });
+      unawaited(_readSystemTheme());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_android) _appearanceChannel.setMethodCallHandler(null);
+    super.dispose();
+  }
+
+  @override
+  void didChangePlatformBrightness() {
+    if (mounted) setState(() {});
+    unawaited(_readSystemTheme());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState value) {
+    if (value == AppLifecycleState.resumed && mounted) {
+      setState(() {});
+      unawaited(_readSystemTheme());
+    }
+  }
+
+  ThemeMode get effectiveMode => state.appearance.mode == ThemeMode.system
+      ? ((_nativeBrightness ??
+                    WidgetsBinding
+                        .instance
+                        .platformDispatcher
+                        .platformBrightness) ==
+                Brightness.dark
+            ? ThemeMode.dark
+            : ThemeMode.light)
+      : state.appearance.mode;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Listenable.merge([state.appearance, state]),
@@ -44,7 +121,7 @@ class XingyueApp extends StatelessWidget {
       locale: const Locale('zh', 'CN'),
       supportedLocales: const [Locale('zh', 'CN')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      themeMode: state.appearance.mode,
+      themeMode: effectiveMode,
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       home: ListenableBuilder(

@@ -15,6 +15,8 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 
 class MainActivity : FlutterActivity() {
+    private var appearanceChannel: MethodChannel? = null
+    private fun systemAppearance(): String = if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) "dark" else "light"
     private var captcha: GTCaptcha4Client? = null
     private var pending: MethodChannel.Result? = null
     private var channel: MethodChannel? = null
@@ -23,6 +25,10 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        appearanceChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "xingyue/appearance")
+        appearanceChannel!!.setMethodCallHandler { call, result ->
+            if (call.method == "brightness") result.success(systemAppearance()) else result.notImplemented()
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"xingyue/apps").setMethodCallHandler { call, result ->
             if(call.method=="icons") result.success(launcherIcons(call.argument<List<String>>("packages") ?: emptyList()))
             else result.notImplemented()
@@ -116,6 +122,14 @@ class MainActivity : FlutterActivity() {
     }
     private fun cancelExpiry(){expiry?.let{handler.removeCallbacks(it)};expiry=null}
     private fun finishError(code:String,message:String){val reply=pending;pending=null;cancelExpiry();reply?.error(code,message,null)}
-    override fun onConfigurationChanged(newConfig:Configuration){super.onConfigurationChanged(newConfig);captcha?.configurationChanged(newConfig)}
+    override fun onConfigurationChanged(newConfig:Configuration){
+        super.onConfigurationChanged(newConfig)
+        appearanceChannel?.invokeMethod("changed", systemAppearance())
+        captcha?.configurationChanged(newConfig)
+    }
+    override fun onResume() {
+        super.onResume()
+        appearanceChannel?.invokeMethod("changed", systemAppearance())
+    }
     override fun onDestroy(){finishError("cancelled","验证页面已关闭");try{captcha?.destroy()}catch(_:Exception){};channel?.setMethodCallHandler(null);channel=null;super.onDestroy()}
 }

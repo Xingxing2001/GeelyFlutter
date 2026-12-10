@@ -35,7 +35,9 @@ class VehiclesPage extends StatelessWidget {
                         child: state.vin == car['vin']
                             ? CarView(CarLook.of(state))
                             : CarView(
-                                CarLook(paint: paintFor(car['colorName'])),
+                                CarLook(
+                                  paint: CarLook.paintForVehicle(state, car),
+                                ),
                               ),
                       ),
                       ListTile(

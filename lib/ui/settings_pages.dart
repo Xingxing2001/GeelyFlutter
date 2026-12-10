@@ -302,10 +302,18 @@ class SoftwarePage extends StatelessWidget {
             builder: (c, s) => Column(
               children: [
                 const SizedBox(width: double.infinity, height: 14),
-                const BrandLogo(width: 150),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Image.asset(
+                    'assets/images/app-icon.png',
+                    width: 96,
+                    height: 96,
+                    semanticLabel: 'Geely Relay 应用图标',
+                  ),
+                ),
                 const SizedBox(height: 18),
                 Text('Geely Relay', style: type(24, weight: FontWeight.w500)),
-                InfoRow('客户端版本', s.data?.version ?? '0.3.0'),
+                InfoRow('客户端版本', s.data?.version ?? '—'),
                 const SizedBox.shrink(),
               ],
             ),

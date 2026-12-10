@@ -4,6 +4,8 @@ import '../models/app_state.dart';
 import 'cabin_assets.dart';
 import 'design.dart';
 import 'health_diagram.dart';
+import 'vehicle_model_image.dart';
+import 'car_view.dart';
 
 /// Component positions are illustrative; readings come from the vehicle report.
 class HealthModel extends StatelessWidget {
@@ -61,10 +63,10 @@ class HealthModel extends StatelessWidget {
         children: [
           Positioned.fromRect(
             rect: car,
-            child: Image(
+            child: VehicleModelImage(
               image: chassisModel,
-              fit: BoxFit.fill,
-              excludeFromSemantics: true,
+              paint: CarLook.of(state).paint,
+              chassis: true,
             ),
           ),
           Positioned.fill(

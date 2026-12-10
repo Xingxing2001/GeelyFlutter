@@ -62,6 +62,17 @@ class CarLook {
     this.rearWindow = 0,
   });
 
+  static Color? paintForVehicle(AppState state, Map<String, dynamic> car) {
+    final raw = state.garage.data['carAppearance']?[car['vin']];
+    if (raw is Map && raw.containsKey('paint')) {
+      final value = raw['paint'];
+      return value is int && value >= 0 && value <= 0xffffffff
+          ? Color(value)
+          : null;
+    }
+    return paintFor(car['colorName']);
+  }
+
   static CarLook actual(AppState state) {
     dynamic read(String group, String key) {
       final g = state.status[group];

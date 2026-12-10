@@ -471,7 +471,10 @@ class _WindowsState extends State<_WindowsBody> {
               children: [
                 SizedBox(
                   height: stage,
-                  child: WindowScene(positions: positions),
+                  child: WindowScene(
+                    positions: positions,
+                    paint: CarLook.of(state).paint,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 Row(

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'cabin_assets.dart';
 import 'design.dart';
+import 'vehicle_model_image.dart';
 
 const windowSeats = [
   ('winPosDriver', '主驾', true, .31),
@@ -20,7 +21,8 @@ String windowPositionText(double? value) => value == null
 
 class WindowScene extends StatelessWidget {
   final Map<String, double?> positions;
-  const WindowScene({super.key, required this.positions});
+  final Color? paint;
+  const WindowScene({super.key, required this.positions, this.paint});
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
@@ -38,11 +40,7 @@ class WindowScene extends StatelessWidget {
         children: [
           Positioned.fromRect(
             rect: car,
-            child: Image(
-              image: windowsModel,
-              fit: BoxFit.fill,
-              excludeFromSemantics: true,
-            ),
+            child: VehicleModelImage(image: windowsModel, paint: paint),
           ),
           Positioned.fill(
             child: IgnorePointer(

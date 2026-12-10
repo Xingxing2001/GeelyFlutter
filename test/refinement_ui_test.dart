@@ -9,6 +9,10 @@ import 'package:xingyue_app/ui/design.dart';
 import 'package:xingyue_app/ui/vehicle_pages.dart';
 import 'package:xingyue_app/ui/control_pages.dart';
 import 'package:xingyue_app/ui/trip_pages.dart';
+import 'package:xingyue_app/ui/climate_page.dart';
+import 'package:xingyue_app/ui/seat_page.dart';
+import 'package:xingyue_app/ui/settings_pages.dart';
+import 'package:xingyue_app/ui/cabin_assets.dart';
 import 'app_test.dart' show TestClient, review;
 
 class RefineClient extends TestClient {
@@ -125,13 +129,35 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          if (const bool.fromEnvironment('REVIEW_SHOTS')) {
+            await tester.runAsync(() async {
+              final context = tester.element(
+                find.byKey(const ValueKey('review')),
+              );
+              for (final image in [
+                cockpitModel,
+                seatModel,
+                windowsModel,
+                chassisModel,
+              ]) {
+                await precacheImage(image, context);
+              }
+            });
+            await tester.pump();
+          }
           if (scenario.$2 == 1) {
             await review(tester, '$name-${brightness.name}-0.7.1');
           }
           expect(tester.takeException(), null);
         }
 
-        await show(WindowsPage(state: state), 'windows');
+        state.garage.data['carAppearance'] = {
+          state.vin: {'paint': 0xff1f4b8f},
+        };
+        await show(ClimatePage(state: state), 'climate-1.1.18');
+        await show(SeatPage(state: state), 'seat-1.1.18');
+        await show(SoftwarePage(state: state), 'software-1.1.18');
+        await show(WindowsPage(state: state), 'windows-1.1.18');
         final tags = [
           for (final n in ['主驾', '副驾', '左后', '右后'])
             tester.getRect(

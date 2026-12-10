@@ -65,7 +65,10 @@ class HomePage extends StatelessWidget {
                                     active
                                         ? CarLook.of(state)
                                         : CarLook(
-                                            paint: paintFor(car['colorName']),
+                                            paint: CarLook.paintForVehicle(
+                                              state,
+                                              car,
+                                            ),
                                           ),
                                   ),
                                 ),
