@@ -62,50 +62,7 @@ class TyreGrid extends StatelessWidget {
     final e = MapEntry(wheel, tirePositions[wheel]!);
     final warn = tireWarning(state, wheel);
     final colors = Theme.of(c).colorScheme;
-    void open() {
-      final vin = state.vin, scope = state.garage.accountKey;
-      showModalBottomSheet(
-        context: c,
-        showDragHandle: true,
-        builder: (sheet) => StateView(
-          state: state,
-          builder: (sheet) => SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(22),
-              child:
-                  state.vin != vin ||
-                      state.garage.accountKey != scope ||
-                      !state.loggedIn
-                  ? const EmptyView('车辆已变更', '请返回查看当前车辆')
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(e.value, style: type(21, weight: FontWeight.w600)),
-                        InfoRow('胎压', '${tirePressure(state, e.key)} bar'),
-                        InfoRow('轮胎温度', '${tireTemperature(state, e.key)} °C'),
-                        InfoRow(
-                          '车辆告警',
-                          tireWarning(state, e.key)
-                              ? '请检查轮胎'
-                              : [
-                                      'tyrePreWarning${e.key}',
-                                      'tyreTempWarning${e.key}',
-                                    ].every(
-                                      (k) =>
-                                          '${state.status['additionalMaintenanceStatus']?[k]}' ==
-                                          '0',
-                                    ) &&
-                                    tirePressure(state, e.key) != '—'
-                              ? '未上报告警'
-                              : '暂无有效上报',
-                        ),
-                      ],
-                    ),
-            ),
-          ),
-        ),
-      );
-    }
+    void open() => showTyreDetails(c, state, wheel);
 
     return Semantics(
       button: true,
@@ -166,4 +123,50 @@ class TyreGrid extends StatelessWidget {
       ),
     );
   }
+}
+
+void showTyreDetails(BuildContext c, AppState state, String wheel) {
+  final e = MapEntry(wheel, tirePositions[wheel]!);
+  final vin = state.vin, scope = state.garage.accountKey;
+  showModalBottomSheet(
+    context: c,
+    showDragHandle: true,
+    builder: (sheet) => StateView(
+      state: state,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child:
+              state.vin != vin ||
+                  state.garage.accountKey != scope ||
+                  !state.loggedIn
+              ? const EmptyView('车辆已变更', '请返回查看当前车辆')
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(e.value, style: type(21, weight: FontWeight.w600)),
+                    InfoRow('胎压', '${tirePressure(state, e.key)} bar'),
+                    InfoRow('轮胎温度', '${tireTemperature(state, e.key)} °C'),
+                    InfoRow(
+                      '车辆告警',
+                      tireWarning(state, e.key)
+                          ? '请检查轮胎'
+                          : [
+                                  'tyrePreWarning${e.key}',
+                                  'tyreTempWarning${e.key}',
+                                ].every(
+                                  (k) =>
+                                      '${state.status['additionalMaintenanceStatus']?[k]}' ==
+                                      '0',
+                                ) &&
+                                tirePressure(state, e.key) != '—'
+                          ? '未上报告警'
+                          : '暂无有效上报',
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    ),
+  );
 }

@@ -206,6 +206,11 @@ class ProfilePage extends StatelessWidget {
             const SectionTitle('用车'),
             MenuGroup([
               MenuItem(
+                Icons.directions_car_outlined,
+                '车辆资料',
+                () => pushPage(c, VehicleDetailsPage(state: state)),
+              ),
+              MenuItem(
                 Icons.account_balance_wallet_outlined,
                 '用车账本',
                 () => pushPage(c, RecordsPage(state: state)),

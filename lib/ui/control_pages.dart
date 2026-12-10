@@ -193,54 +193,50 @@ class ControlsPage extends StatelessWidget {
     ],
     child: StateView(
       state: state,
-      builder: (c) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _section('门锁与开合'),
-          _grid(c, [
-            (
-              '门窗状态',
-              Icons.window_rounded,
-              () => pushPage(c, WindowsPage(state: state)),
-            ),
-            (
-              '车辆资料',
-              Icons.directions_car_outlined,
-              () => pushPage(c, VehicleDetailsPage(state: state)),
-            ),
-          ]),
-          _section('舒适与寻车'),
-          _grid(c, [
-            (
-              '空调',
-              Icons.ac_unit_rounded,
-              () => pushPage(c, ClimatePage(state: state)),
-            ),
-            (
-              '座椅',
-              Icons.airline_seat_recline_extra_rounded,
-              () => pushPage(c, SeatPage(state: state)),
-            ),
-            (
-              '座舱通风',
-              Icons.air_rounded,
-              () => runControl(c, state, ControlCommand.ventilation(true)),
-            ),
-            (
-              '寻车',
-              Icons.campaign_outlined,
-              () => pushPage(c, FindCarPage(state: state)),
-            ),
-            (
-              '车辆健康',
-              Icons.monitor_heart_outlined,
-              () => pushPage(c, HealthPage(state: state)),
-            ),
-          ]),
-          const SizedBox(height: 22),
-          const SizedBox.shrink(),
-        ],
-      ),
+      builder: (c) =>
+          ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              _section('门锁与开合'),
+              _grid(c, [
+                (
+                  '门窗状态',
+                  Icons.window_rounded,
+                  () => pushPage(c, WindowsPage(state: state)),
+                ),
+              ]),
+              _section('舒适与寻车'),
+              _grid(c, [
+                (
+                  '空调',
+                  Icons.ac_unit_rounded,
+                  () => pushPage(c, ClimatePage(state: state)),
+                ),
+                (
+                  '座椅',
+                  Icons.airline_seat_recline_extra_rounded,
+                  () => pushPage(c, SeatPage(state: state)),
+                ),
+                (
+                  '座舱通风',
+                  Icons.air_rounded,
+                  () => runControl(c, state, ControlCommand.ventilation(true)),
+                ),
+                (
+                  '寻车',
+                  Icons.campaign_outlined,
+                  () => pushPage(c, FindCarPage(state: state)),
+                ),
+                (
+                  '车辆健康',
+                  Icons.monitor_heart_outlined,
+                  () => pushPage(c, HealthPage(state: state)),
+                ),
+              ]),
+              const SizedBox(height: 22),
+              const SizedBox.shrink(),
+            ],
+          ),
     ),
   );
   Widget _section(String s) => Padding(
@@ -258,7 +254,6 @@ class ControlsPage extends StatelessWidget {
     '座舱通风' => '快速换气',
     '寻车' => '闪灯 · 鸣笛',
     '车辆健康' => '胎压 · 保养',
-    '车辆资料' => state.plate,
     _ => null,
   };
   Widget _grid(BuildContext c, List<(String, IconData, VoidCallback)> rows) {
