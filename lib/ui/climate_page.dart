@@ -119,21 +119,39 @@ class _ClimateState extends State<_ClimateBody>
                     SizedBox(
                       height:
                           (box.maxHeight -
-                                  350 *
+                                  374 *
                                       MediaQuery.textScalerOf(context).scale(1))
                               .clamp(48.0, 300.0),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: SizedBox(
-                              width: 390,
-                              child: CockpitScene(
-                                air: warmthColor(warmth(temp)),
-                                flow: air,
-                                strength: () =>
-                                    ((airEnd - air.value) / .4).clamp(0.0, 1.0),
+                      child: OverflowBox(
+                        maxWidth: MediaQuery.sizeOf(context).width,
+                        minWidth: MediaQuery.sizeOf(context).width,
+                        child: ClipRect(
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (rect) => const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.white,
+                                Colors.white,
+                                Colors.transparent,
+                              ],
+                              stops: [0, .14, .72, 1],
+                            ).createShader(rect),
+                            child: SizedBox.expand(
+                              child: FittedBox(
+                                fit: BoxFit.cover,
+                                alignment: const Alignment(0, -.15),
+                                child: SizedBox(
+                                  width: 390,
+                                  child: CockpitScene(
+                                    air: warmthColor(warmth(temp)),
+                                    flow: air,
+                                    strength: () => ((airEnd - air.value) / .4)
+                                        .clamp(0.0, 1.0),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -463,18 +481,20 @@ class _ClimateState extends State<_ClimateBody>
               onTap: f,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
+                  horizontal: 14,
+                  vertical: 14,
                 ),
                 child: Row(
                   children: [
-                    Icon(icon, size: 22),
+                    Icon(icon, size: 26),
                     const SizedBox(width: 11),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(title, style: type(14, weight: FontWeight.w500)),
+                          const SizedBox(height: 4),
+                          Text(sub, style: type(12, color: mutedOf(context))),
                         ],
                       ),
                     ),
