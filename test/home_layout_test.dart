@@ -24,7 +24,7 @@ void main() {
   for (final width in [360.0, 430.0]) {
     for (final scale in [1.0, 1.35]) {
       testWidgets(
-        'compact home $width at text scale $scale has no location and flat full-width navigation',
+        'compact home $width at text scale $scale has collapsible content and flat full-width navigation',
         (tester) async {
           tester.view.physicalSize = Size(width, 920);
           tester.view.devicePixelRatio = 1;
@@ -49,7 +49,6 @@ void main() {
           expect(find.bySemanticsLabel('续航 520 公里'), findsOneWidget);
           expect(find.bySemanticsLabel('近500公里油耗 — L/100km'), findsOneWidget);
           expect(find.bySemanticsLabel('总里程 12,680 km'), findsOneWidget);
-          expect(find.textContaining('车辆位置'), findsNothing);
           expect(find.textContaining('查看地图'), findsNothing);
           expect(find.textContaining('预约'), findsNothing);
           expect(find.bySemanticsLabel('一键强冷'), findsOneWidget);
@@ -61,6 +60,34 @@ void main() {
               .first;
           expect(tester.getSize(nav).width, width);
           expect(tester.widget<Material>(nav).borderRadius, isNull);
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            const Offset(0, -600),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('当地天气'), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('续航 520 公里').hitTestable(),
+            findsOneWidget,
+          );
+          expect(find.bySemanticsLabel('查看车辆健康').hitTestable(), findsNothing);
+          final position = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(CustomScrollView).first,
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          expect(position.pixels, greaterThan(0));
+          await tester.drag(
+            find.byType(CustomScrollView).first,
+            const Offset(0, 700),
+          );
+          await tester.pumpAndSettle();
+          expect(find.bySemanticsLabel('查看车辆健康').hitTestable(), findsOneWidget);
           expect(tester.takeException(), isNull);
           await tester.pumpWidget(const SizedBox());
         },

@@ -93,13 +93,14 @@ class AppState extends ChangeNotifier {
 
   late final GarageStore garage;
   late final AppearanceStore appearance;
-  final AmapService amap = AmapService();
+  final AmapService amap;
   Json capability = {};
   String? capabilityError;
   String address = '正在获取地址';
   bool cached = false;
   DateTime? fetchedAt;
-  AppState(this.client, {AppearanceStore? appearance}) {
+  AppState(this.client, {AppearanceStore? appearance, AmapService? amap})
+    : amap = amap ?? AmapService() {
     client.onSessionExpired = sessionExpired;
     garage = GarageStore(client.storage)..addListener(notifyListeners);
     this.appearance = appearance ?? AppearanceStore(storage: client.storage);

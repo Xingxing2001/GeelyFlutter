@@ -6,6 +6,7 @@ import 'components.dart';
 import 'app_background.dart';
 import 'car_view.dart';
 import 'home_tiles.dart';
+import 'home_context_cards.dart';
 import 'vehicle_pages.dart';
 import 'lock_slider.dart';
 import 'control_pages.dart';
@@ -112,6 +113,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppBackground(
     store: state.appearance,
+    style: BackdropStyle.soft,
     child: SafeArea(
       bottom: false,
       child: LayoutBuilder(
@@ -153,19 +155,74 @@ class HomePage extends StatelessWidget {
                   ),
                 Expanded(
                   child: LayoutBuilder(
-                    builder: (c, hero) {
-                      final height = state.garage.preference('hideCar')
-                          ? 250.0
-                          : 340.0;
+                    builder: (c, viewport) {
+                      final textScale = MediaQuery.textScalerOf(c).scale(1);
+                      final metricsHeight =
+                          (compact ? 65.0 : 78.0) + (textScale - 1) * 28;
+                      final controlsHeight =
+                          (compact ? 150.0 : 170.0) + (textScale - 1) * 36;
+                      final heroHeight = math.max(
+                        120.0,
+                        viewport.maxHeight -
+                            metricsHeight -
+                            controlsHeight -
+                            16,
+                      );
                       final scale = math
-                          .min(widthScale, hero.maxHeight / height)
+                          .min(
+                            widthScale,
+                            heroHeight /
+                                (state.garage.preference('hideCar')
+                                    ? 250
+                                    : 340),
+                          )
                           .clamp(.1, 1.22);
-                      return Center(child: _hero(c, scale, fuel));
+                      return CustomScrollView(
+                        key: ValueKey('home-scroll-${state.vin}'),
+                        scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+                        physics: const ClampingScrollPhysics(),
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: heroHeight,
+                              child: Center(child: _hero(c, scale, fuel)),
+                            ),
+                          ),
+                          SliverPersistentHeader(
+                            pinned: true,
+                            delegate: _HomeMetricsHeader(
+                              height: metricsHeight + controlsHeight,
+                              child: HomeTiles(state: state, compact: compact),
+                            ),
+                          ),
+                          SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (_, index) => Padding(
+                                padding: const EdgeInsets.only(bottom: 18),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: math.max(260, heroHeight - 2),
+                                  ),
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: HomeContextCards(
+                                      key: ValueKey(
+                                        'context-${state.authGeneration}-${state.vin}',
+                                      ),
+                                      state: state,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              childCount: 1,
+                            ),
+                          ),
+                        ],
+                      );
                     },
                   ),
                 ),
-                HomeTiles(state: state, compact: compact),
-                SizedBox(height: compact ? 8 : 10),
+                const SizedBox(height: 8),
                 LockSlider(
                   key: ValueKey('lock-${state.vin}'),
                   locked: state.locked,
@@ -658,4 +715,29 @@ class FuelArcPainter extends CustomPainter {
   @override
   bool shouldRepaint(FuelArcPainter old) =>
       old.percent != percent || old.level != level || old.dark != dark;
+}
+
+class _HomeMetricsHeader extends SliverPersistentHeaderDelegate {
+  final double height;
+  final Widget child;
+  const _HomeMetricsHeader({required this.height, required this.child});
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => Container(
+    color: overlapsContent
+        ? Theme.of(context).scaffoldBackgroundColor
+        : Colors.transparent,
+    alignment: Alignment.center,
+    child: child,
+  );
+  @override
+  bool shouldRebuild(_HomeMetricsHeader old) =>
+      height != old.height || child != old.child;
 }
