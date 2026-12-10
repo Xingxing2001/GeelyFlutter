@@ -493,103 +493,125 @@ class HealthPage extends StatelessWidget {
                   child: HealthModel(state: state),
                 ),
                 const SizedBox(height: 8),
-                ReadingGrid([
-                  Reading(
-                    Icons.battery_charging_full_rounded,
-                    '蓄电池电压',
-                    state.value('additionalMaintenanceStatus', 'voltage'),
-                    'V',
-                  ),
-                  Reading(
-                    Icons.water_drop_outlined,
-                    '冷却液温度',
-                    state.value('runningStatus', 'engineCoolantTemperature'),
-                    '°C',
-                  ),
-                ]),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('总里程', style: type(12, color: mutedOf(c))),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${state.value('additionalMaintenanceStatus', 'odometer')} km',
-                            style: type(16, weight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      width: 1,
-                      height: 30,
-                      color: Theme.of(c).colorScheme.outlineVariant,
-                    ),
-                    const SizedBox(width: 20),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('车内温度', style: type(12, color: mutedOf(c))),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${state.value('climateStatus', 'interiorTemp')} °C',
-                            style: type(16, weight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 SoftCard(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+                    horizontal: 18,
+                    vertical: 4,
                   ),
-                  child: Row(
+                  child: Column(
                     children: [
-                      for (final (index, entry) in const [
-                        (
-                          '剩余保养里程',
-                          'distanceToService',
-                          'km',
-                          Icons.build_outlined,
-                        ),
-                        ('距保养天数', 'daysToService', '天', Icons.event_outlined),
-                      ].indexed) ...[
-                        if (index > 0) ...[
-                          Container(
-                            width: 1,
-                            height: 38,
-                            color: Theme.of(c).colorScheme.outlineVariant,
+                      for (final (rowIndex, row) in [
+                        [
+                          (
+                            '蓄电池电压',
+                            state.value(
+                              'additionalMaintenanceStatus',
+                              'voltage',
+                            ),
+                            'V',
                           ),
-                          const SizedBox(width: 16),
+                          (
+                            '冷却液温度',
+                            state.value(
+                              'runningStatus',
+                              'engineCoolantTemperature',
+                            ),
+                            '°C',
+                          ),
                         ],
-                        Expanded(
-                          child: Column(
+                        [
+                          (
+                            '总里程',
+                            state.value(
+                              'additionalMaintenanceStatus',
+                              'odometer',
+                            ),
+                            'km',
+                          ),
+                          (
+                            '车内温度',
+                            state.value('climateStatus', 'interiorTemp'),
+                            '°C',
+                          ),
+                        ],
+                        [
+                          (
+                            '距保养里程',
+                            state.value(
+                              'additionalMaintenanceStatus',
+                              'distanceToService',
+                            ),
+                            'km',
+                          ),
+                          (
+                            '距保养天数',
+                            state.value(
+                              'additionalMaintenanceStatus',
+                              'daysToService',
+                            ),
+                            '天',
+                          ),
+                        ],
+                      ].indexed) ...[
+                        if (rowIndex > 0)
+                          Divider(
+                            height: 1,
+                            thickness: .5,
+                            color: Theme.of(
+                              c,
+                            ).colorScheme.outlineVariant.withValues(alpha: .5),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Icon(entry.$4, size: 15, color: mutedOf(c)),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      entry.$1,
-                                      style: type(12, color: mutedOf(c)),
+                              for (final (index, reading) in row.indexed) ...[
+                                if (index > 0) const SizedBox(width: 24),
+                                Expanded(
+                                  child: Semantics(
+                                    label:
+                                        '${reading.$1} ${reading.$2}${reading.$2 == '—' ? '' : reading.$3}',
+                                    excludeSemantics: true,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          reading.$1,
+                                          style: type(12, color: mutedOf(c)),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text.rich(
+                                            TextSpan(
+                                              children: [
+                                                TextSpan(
+                                                  text: reading.$2,
+                                                  style: type(
+                                                    24,
+                                                    weight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                if (reading.$2 != '—')
+                                                  TextSpan(
+                                                    text: '  ${reading.$3}',
+                                                    style: type(
+                                                      12,
+                                                      color: mutedOf(c),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                '${state.value('additionalMaintenanceStatus', entry.$2)} ${entry.$3}',
-                                style: type(18, weight: FontWeight.w500),
-                              ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
