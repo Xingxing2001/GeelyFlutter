@@ -7,9 +7,7 @@ import 'window_scene.dart';
 import 'window_control_icon.dart';
 import 'control_feedback.dart';
 import 'design.dart';
-import 'seat_page.dart';
 import 'xray_view.dart';
-import 'climate_page.dart';
 import 'car_view.dart';
 import 'vehicle_pages.dart';
 
@@ -193,123 +191,67 @@ class ControlsPage extends StatelessWidget {
     ],
     child: StateView(
       state: state,
-      builder: (c) =>
-          ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              _section('门锁与开合'),
-              _grid(c, [
-                (
-                  '门窗状态',
-                  Icons.window_rounded,
-                  () => pushPage(c, WindowsPage(state: state)),
+      builder: (c) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        children: [
+          for (final item in [
+            (
+              '门窗',
+              Icons.window_outlined,
+              openParts(state).isEmpty
+                  ? '车窗 · 天窗 · 遮阳帘'
+                  : '${openParts(state).join('、')}未关闭',
+              WindowsPage(state: state) as Widget,
+            ),
+            (
+              '车辆健康',
+              Icons.monitor_heart_outlined,
+              '胎压 · 电瓶 · 保养',
+              HealthPage(state: state) as Widget,
+            ),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: SoftCard(
+                padding: EdgeInsets.zero,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => pushPage(c, item.$4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
+                      children: [
+                        IconBadge(item.$2, size: 48),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.$1,
+                                style: type(18, weight: FontWeight.w500),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(item.$3, style: type(12, color: mutedOf(c))),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 22,
+                          color: mutedOf(c),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ]),
-              _section('舒适与寻车'),
-              _grid(c, [
-                (
-                  '空调',
-                  Icons.ac_unit_rounded,
-                  () => pushPage(c, ClimatePage(state: state)),
-                ),
-                (
-                  '座椅',
-                  Icons.airline_seat_recline_extra_rounded,
-                  () => pushPage(c, SeatPage(state: state)),
-                ),
-                (
-                  '座舱通风',
-                  Icons.air_rounded,
-                  () => runControl(c, state, ControlCommand.ventilation(true)),
-                ),
-                (
-                  '寻车',
-                  Icons.campaign_outlined,
-                  () => pushPage(c, FindCarPage(state: state)),
-                ),
-                (
-                  '车辆健康',
-                  Icons.monitor_heart_outlined,
-                  () => pushPage(c, HealthPage(state: state)),
-                ),
-              ]),
-              const SizedBox(height: 22),
-              const SizedBox.shrink(),
-            ],
-          ),
+              ),
+            ),
+        ],
+      ),
     ),
   );
-  Widget _section(String s) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 13),
-    child: Text(s, style: type(15, weight: FontWeight.w500)),
-  );
-  String? _detail(String name) => switch (name) {
-    '门窗状态' =>
-      openParts(state).isEmpty ? null : '${openParts(state).join('、')}未关闭',
-    '空调' =>
-      state.value('climateStatus', 'interiorTemp') == '—'
-          ? null
-          : '车内 ${state.value('climateStatus', 'interiorTemp')}°',
-    '座椅' => '加热 · 通风',
-    '座舱通风' => '快速换气',
-    '寻车' => '闪灯 · 鸣笛',
-    '车辆健康' => '胎压 · 保养',
-    _ => null,
-  };
-  Widget _grid(BuildContext c, List<(String, IconData, VoidCallback)> rows) {
-    Widget tile((String, IconData, VoidCallback) r) {
-      final off = state.remoteBlocked && r.$1 == '座舱通风';
-      final detail = _detail(r.$1);
-      return Opacity(
-        opacity: off ? .4 : 1,
-        child: PressScale(
-          enabled: !off,
-          child: SoftCard(
-            padding: EdgeInsets.zero,
-            child: InkWell(
-              onTap: off ? null : r.$3,
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    IconBadge(r.$2, size: 44),
-                    const SizedBox(height: 18),
-                    Text(r.$1, style: type(16, weight: FontWeight.w600)),
-                    if (detail != null) ...[
-                      const SizedBox(height: 5),
-                      Text(detail, style: type(12, color: mutedOf(c))),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      children: [
-        for (var i = 0; i < rows.length; i += 2)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: tile(rows[i])),
-                  if (i + 1 < rows.length) ...[
-                    const SizedBox(width: 12),
-                    Expanded(child: tile(rows[i + 1])),
-                  ],
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
 }
 
 class FindCarPage extends StatelessWidget {

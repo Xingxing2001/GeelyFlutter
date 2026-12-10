@@ -120,12 +120,41 @@ class BrandLogo extends StatelessWidget {
   final double width;
   const BrandLogo({super.key, required this.width});
   @override
-  Widget build(BuildContext context) => Image.asset(
-    'assets/images/logo.png',
-    width: width,
-    semanticLabel: 'Geely Relay',
-    filterQuality: FilterQuality.medium,
-  );
+  Widget build(BuildContext context) {
+    final image = Image.asset(
+      'assets/images/logo.png',
+      width: width,
+      semanticLabel: 'Geely Relay',
+      filterQuality: FilterQuality.high,
+    );
+    if (Theme.of(context).brightness == Brightness.dark) return image;
+    // Deep silver on light surfaces retains the mark's blue circuit detail.
+    return ColorFiltered(
+      colorFilter: const ColorFilter.matrix([
+        .52,
+        0,
+        0,
+        0,
+        0,
+        0,
+        .58,
+        0,
+        0,
+        0,
+        0,
+        0,
+        .68,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+      ]),
+      child: image,
+    );
+  }
 }
 
 class LineIcon extends StatelessWidget {

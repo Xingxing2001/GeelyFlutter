@@ -148,14 +148,14 @@ class HomeTiles extends StatelessWidget {
             ),
             _quick(
               c,
-              '闪灯寻车',
+              '寻车',
               'light',
               state.remoteBlocked
                   ? null
                   : () => runControl(
                       c,
                       state,
-                      ControlCommand.find('light-flash'),
+                      ControlCommand.find('horn-light-flash'),
                     ),
             ),
           ],
