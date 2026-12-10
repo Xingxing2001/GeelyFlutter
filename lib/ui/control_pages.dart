@@ -4,6 +4,7 @@ import '../models/app_state.dart';
 import '../models/control_command.dart';
 import 'components.dart';
 import 'window_scene.dart';
+import 'window_control_icon.dart';
 import 'control_feedback.dart';
 import 'design.dart';
 import 'seat_page.dart';
@@ -500,10 +501,10 @@ class _WindowsState extends State<_WindowsBody> {
   AppState get state => widget.state;
   Color get xrayTint => xrayTintOf(context);
   static const options = {
-    'window': ('全部车窗', Icons.window_outlined),
-    'ventilate': ('微开通风', Icons.air_rounded),
-    'sunroof': ('天窗', Icons.wb_sunny_outlined),
-    'sunshade': ('遮阳帘', Icons.curtains_outlined),
+    'window': '全部车窗',
+    'ventilate': '微开通风',
+    'sunroof': '天窗',
+    'sunshade': '遮阳帘',
   };
 
   /// Null when the car has not reported a usable position.
@@ -565,9 +566,8 @@ class _WindowsState extends State<_WindowsBody> {
                               ),
                               child: Column(
                                 children: [
-                                  Icon(
-                                    e.value.$2,
-                                    size: 24,
+                                  WindowControlIcon(
+                                    target: e.key,
                                     color: target == e.key
                                         ? xrayTint
                                         : colors.onSurfaceVariant,
@@ -575,7 +575,7 @@ class _WindowsState extends State<_WindowsBody> {
                                   const SizedBox(height: 8),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: Text(e.value.$1, style: type(13)),
+                                    child: Text(e.value, style: type(13)),
                                   ),
                                 ],
                               ),
@@ -593,7 +593,7 @@ class _WindowsState extends State<_WindowsBody> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        options[target]!.$1,
+                        options[target]!,
                         style: type(18, weight: FontWeight.w600),
                       ),
                       if (target == 'window' || target == 'ventilate') ...[
