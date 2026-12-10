@@ -400,7 +400,7 @@ class HomePage extends StatelessWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => pushPage(context, HealthPage(state: state)),
-                  child: CarView(CarLook.of(state)),
+                  child: CarView(CarLook.of(state), flashVin: state.vin),
                 ),
               ),
             ),

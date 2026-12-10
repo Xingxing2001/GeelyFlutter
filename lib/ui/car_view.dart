@@ -148,14 +148,16 @@ List<String> openParts(AppState state) {
 }
 
 /// Bumped when the vehicle confirms a flash command, so the picture flashes too.
-final carFlash = ValueNotifier<int>(0);
+final carFlash = ValueNotifier<({String vin, DateTime at})?>(null);
 
 /// Layered photograph of the car. Only the driver's side is visible.
 class CarView extends ImplicitlyAnimatedWidget {
   final CarLook look;
+  final String? flashVin;
   const CarView(
     this.look, {
     super.key,
+    this.flashVin,
     super.duration = const Duration(milliseconds: 700),
     super.curve = Curves.easeInOutCubic,
   });
@@ -245,7 +247,11 @@ class _CarViewState extends AnimatedWidgetBaseState<CarView> {
               ),
             Positioned.fill(
               key: const ValueKey('ground'),
-              child: _Headlights(v(_lights), ground: true),
+              child: _Headlights(
+                v(_lights),
+                ground: true,
+                vin: widget.flashVin,
+              ),
             ),
             ...skin,
             for (final (door, t) in [
@@ -277,7 +283,7 @@ class _CarViewState extends AnimatedWidgetBaseState<CarView> {
               ),
             Positioned.fill(
               key: const ValueKey('lamps'),
-              child: _Headlights(v(_lights)),
+              child: _Headlights(v(_lights), vin: widget.flashVin),
             ),
           ],
         ),
@@ -689,7 +695,8 @@ class _TrunkPainter extends CustomPainter {
 class _Headlights extends StatefulWidget {
   final double steady;
   final bool ground;
-  const _Headlights(this.steady, {this.ground = false});
+  final String? vin;
+  const _Headlights(this.steady, {this.ground = false, this.vin});
   @override
   State<_Headlights> createState() => _HeadlightsState();
 }
@@ -698,7 +705,7 @@ class _HeadlightsState extends State<_Headlights>
     with SingleTickerProviderStateMixin {
   late final flash = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1800),
+    duration: const Duration(milliseconds: 2400),
   );
   @override
   void initState() {
@@ -706,8 +713,38 @@ class _HeadlightsState extends State<_Headlights>
     carFlash.addListener(start);
   }
 
+  DateTime? seen;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    start();
+  }
+
+  @override
+  void didUpdateWidget(_Headlights old) {
+    super.didUpdateWidget(old);
+    if (old.vin != widget.vin) {
+      flash.stop();
+      seen = carFlash.value?.at;
+    }
+  }
+
   void start() {
-    if (!MediaQuery.disableAnimationsOf(context)) flash.forward(from: 0);
+    final event = carFlash.value;
+    if (event == null ||
+        event.vin != widget.vin ||
+        seen == event.at ||
+        !mounted) {
+      return;
+    }
+    // Consume on visibility, so returning to home can show the confirmed response.
+    if (!TickerMode.valuesOf(context).enabled) return;
+    seen = event.at;
+    if (DateTime.now().difference(event.at) > const Duration(seconds: 30) ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    flash.forward(from: 0);
   }
 
   @override
@@ -724,7 +761,7 @@ class _HeadlightsState extends State<_Headlights>
       final blink = flash.isAnimating
           ? math.max(0.0, math.sin(flash.value * 6 * math.pi))
           : 0.0;
-      final t = math.max(widget.steady, blink);
+      final t = flash.isAnimating ? blink : widget.steady;
       return t < .01
           ? const SizedBox()
           : CustomPaint(

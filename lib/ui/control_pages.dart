@@ -160,7 +160,7 @@ Future<bool> runControl(
       state.vin == car['vin']) {
     if (job.stage == '执行成功') {
       if (command.id.startsWith('find') && command.id.contains('light')) {
-        carFlash.value++;
+        carFlash.value = (vin: state.vin, at: DateTime.now());
       }
       TopNotice.show(c, '${command.title}成功', success: true);
     } else if (job.stage == '已取消') {
@@ -345,7 +345,7 @@ class _FindCarState extends State<_FindCarBody>
     super.dispose();
   }
 
-  Color get xrayTint => xrayTintOf(context);
+  Color get xrayTint => Theme.of(context).colorScheme.primary;
 
   Future<void> call(String type) async {
     final done = await runControl(context, state, ControlCommand.find(type));
@@ -374,25 +374,20 @@ class _FindCarState extends State<_FindCarBody>
                     CustomPaint(painter: RadarPainter(xrayTint, pulse.value)),
               ),
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 44),
-              child: CarTurntable(zoom: 1.22),
+            SizedBox(
+              height: (MediaQuery.sizeOf(c).height * .32).clamp(180.0, 280.0),
+              child: CarView(CarLook.of(state), flashVin: state.vin),
             ),
           ],
         ),
         const SizedBox(height: 8),
-        Text('让爱车回应你', style: type(26, weight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        Text(
-          '走到车辆附近，用灯光或声音找到它',
-          style: type(14, color: colors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 24),
+        Text('寻车方式', style: type(18, weight: FontWeight.w600)),
+        const SizedBox(height: 14),
         Row(
           children: [
             for (final (i, e) in const [
-              ('light-flash', '闪灯', Icons.highlight_outlined),
-              ('horn', '鸣笛', Icons.volume_up_outlined),
+              ('light-flash', '闪灯寻车', Icons.highlight_outlined),
+              ('horn', '鸣笛寻车', Icons.volume_up_outlined),
               ('horn-light-flash', '鸣笛闪灯', Icons.campaign_outlined),
             ].indexed) ...[
               if (i > 0) const SizedBox(width: 10),
@@ -413,7 +408,7 @@ class _FindCarState extends State<_FindCarBody>
                               const SizedBox(height: 12),
                               Text(
                                 e.$2,
-                                style: type(15, weight: FontWeight.w500),
+                                style: type(13, weight: FontWeight.w500),
                               ),
                             ],
                           ),

@@ -5,6 +5,7 @@ import 'api/geely_client.dart';
 import 'models/app_state.dart';
 import 'ui/design.dart';
 import 'ui/cabin_assets.dart';
+import 'ui/car_view.dart';
 import 'ui/home_page.dart';
 import 'ui/login_page.dart';
 import 'ui/profile_page.dart';
@@ -169,6 +170,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     TopNotice.clear();
+    carFlash.value = null;
     widget.state.removeListener(checkFuelReminder);
     polling?.cancel();
     warm?.cancel();
