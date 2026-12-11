@@ -186,17 +186,6 @@ class HomeTiles extends StatelessWidget {
                   small: true,
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _action(
-                  c,
-                  '更多',
-                  '全部车控',
-                  'more',
-                  () => pushPage(c, ControlsPage(state: state)),
-                  small: true,
-                ),
-              ),
             ],
           ),
         ),

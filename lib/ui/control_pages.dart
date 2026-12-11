@@ -193,79 +193,81 @@ class ControlsPage extends StatelessWidget {
       state: state,
       builder: (c) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final item in [
-                  (
-                    '门窗',
-                    Icons.window_outlined,
-                    openParts(state).isEmpty
-                        ? '车窗 · 天窗 · 遮阳帘'
-                        : '${openParts(state).join('、')}未关闭',
-                    WindowsPage(state: state) as Widget,
-                  ),
-                  (
-                    '车辆健康',
-                    Icons.monitor_heart_outlined,
-                    '胎压 · 电瓶 · 保养',
-                    HealthPage(state: state) as Widget,
-                  ),
-                ])
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        right: item.$1 == '门窗' ? 6 : 0,
-                        left: item.$1 == '车辆健康' ? 6 : 0,
-                      ),
-                      child: SoftCard(
-                        padding: EdgeInsets.zero,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(22),
-                          onTap: () => pushPage(c, item.$4),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    IconBadge(item.$2, size: 44),
-                                    const Spacer(),
-                                    Icon(
-                                      Icons.chevron_right_rounded,
-                                      size: 18,
-                                      color: mutedOf(c),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                                Text(
-                                  item.$1,
-                                  style: type(17, weight: FontWeight.w500),
-                                ),
-                                const SizedBox(height: 7),
-                                Text(
-                                  item.$3,
-                                  style: type(
-                                    11,
-                                    color: mutedOf(c),
-                                  ).copyWith(height: 1.5),
-                                ),
-                              ],
+        children: [ControlEntryCards(state: state)],
+      ),
+    ),
+  );
+}
+
+class ControlEntryCards extends StatelessWidget {
+  final AppState state;
+  const ControlEntryCards({super.key, required this.state});
+  @override
+  Widget build(BuildContext c) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final item in [
+          (
+            '门窗',
+            Icons.window_outlined,
+            openParts(state).isEmpty
+                ? '车窗 · 天窗 · 遮阳帘'
+                : '${openParts(state).join('、')}未关闭',
+            WindowsPage(state: state) as Widget,
+          ),
+          (
+            '车辆健康',
+            Icons.monitor_heart_outlined,
+            '胎压 · 电瓶 · 保养',
+            HealthPage(state: state) as Widget,
+          ),
+        ])
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(
+                right: item.$1 == '门窗' ? 6 : 0,
+                left: item.$1 == '车辆健康' ? 6 : 0,
+              ),
+              child: SoftCard(
+                padding: EdgeInsets.zero,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => pushPage(c, item.$4),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            IconBadge(item.$2, size: 44),
+                            const Spacer(),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                              color: mutedOf(c),
                             ),
-                          ),
+                          ],
                         ),
-                      ),
+                        const SizedBox(height: 18),
+                        Text(item.$1, style: type(17, weight: FontWeight.w500)),
+                        const SizedBox(height: 7),
+                        Text(
+                          item.$3,
+                          style: type(
+                            11,
+                            color: mutedOf(c),
+                          ).copyWith(height: 1.5),
+                        ),
+                      ],
                     ),
                   ),
-              ],
+                ),
+              ),
             ),
           ),
-        ],
-      ),
+      ],
     ),
   );
 }

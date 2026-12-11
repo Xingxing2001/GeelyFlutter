@@ -5,6 +5,7 @@ import 'components.dart';
 import 'design.dart';
 import 'map_page.dart';
 import 'amap_view.dart';
+import 'control_pages.dart';
 
 class HomeContextCards extends StatefulWidget {
   final AppState state;
@@ -239,6 +240,20 @@ class _HomeContextCardsState extends State<HomeContextCards>
             ),
           ),
         ),
+        Row(
+          children: [
+            Expanded(
+              child: Text('车辆管理', style: type(16, weight: FontWeight.w500)),
+            ),
+            IconButton(
+              tooltip: '指令记录',
+              onPressed: () => pushPage(c, CommandHistoryPage(state: state)),
+              icon: const Icon(Icons.history_rounded, size: 21),
+            ),
+          ],
+        ),
+        ControlEntryCards(state: state),
+        const SizedBox(height: 18),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

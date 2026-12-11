@@ -118,7 +118,7 @@ void main() {
             '一键强冷',
             '车辆健康',
             '寻车',
-            '更多，全部车控',
+            '座椅，加热通风',
             '空调，车内 26°',
           ]) {
             final rect = tester.getRect(find.bySemanticsLabel(label));
@@ -287,7 +287,7 @@ void main() {
     state.status['climateStatus']['winPosDriver'] = '100';
     state.notifyListeners();
     await tester.pumpAndSettle();
-    expect(find.text('车窗未关闭'), findsOneWidget);
+    expect(find.text('车窗未关闭').hitTestable(), findsOneWidget);
     expect(CarLook.of(state).frontWindow, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
@@ -324,7 +324,7 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('^解锁，')), findsNothing);
       expect(find.bySemanticsLabel(RegExp('^锁车，')), findsNothing);
       final slider = tester.getRect(find.byType(LockSlider)),
-          actions = tester.getRect(find.bySemanticsLabel('更多，全部车控'));
+          actions = tester.getRect(find.bySemanticsLabel('座椅，加热通风'));
       expect(slider.top, greaterThan(actions.bottom));
       await review(tester, 'home-locked-light-0.8.2');
       await state.appearance.setMode(ThemeMode.dark);
