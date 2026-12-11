@@ -13,7 +13,7 @@ for (const interactive of [true, false]) {
     setMapStyle(style) { this.style = style; }
     setFeatures(features) { this.features = features; }
     setLayers(layers) { this.layers = layers; }
-    setZoomAndCenter(zoom, point) { this.center = point; }
+    setZoomAndCenter(zoom, point) { this.center = point; this.zoom = zoom; this.moves = (this.moves ?? 0) + 1; }
     setFitView(...args) { this.fit = args; this.fits = (this.fits ?? 0) + 1; }
   }
   class Layer {
@@ -28,7 +28,7 @@ for (const interactive of [true, false]) {
   class Polyline extends Marker {}
   const sandbox = {
     AMap: {Map, Marker, Polyline, Circle: Marker, TileLayer: Object.assign(Layer,{Traffic: Layer, Satellite: Layer, RoadNet: Layer})},
-    document: {createElement: () => ({}), head: {appendChild: (tag) => tag.onload()}},
+    document: {getElementById: () => ({clientWidth: 320,clientHeight: 300}), createElement: () => ({}), head: {appendChild: (tag) => tag.onload()}},
     setTimeout: () => 1, clearTimeout() {},
   };
   sandbox.window = sandbox;
@@ -65,15 +65,29 @@ for (const interactive of [true, false]) {
   sandbox.showTrack([{lat:22.6,lon:113.9},{lat:22.61,lon:113.91}]);
   assert.equal(vm.runInContext('line.options.path.length',sandbox),2);
   assert.equal(vm.runInContext('line.options.isOutline',sandbox),true);
-  assert.equal(vm.runInContext('map.fit[0][0]===line',sandbox),true,'fit only this route, not unrelated markers');
-  assert.equal(vm.runInContext('map.fit[1]',sandbox),true);
-  assert.deepEqual(Array.from(vm.runInContext('map.fit[2]',sandbox)),[36,36,36,36]);
-  assert.equal(vm.runInContext('map.fit[3]',sandbox),16,'short routes must not zoom into individual buildings');
-  const before = vm.runInContext('map.fits',sandbox);
+  assert.ok(vm.runInContext('map.zoom',sandbox) <= 16);
+  const before = vm.runInContext('map.moves',sandbox);
   vm.runInContext('map.events.complete()',sandbox);
-  assert.equal(vm.runInContext('map.fits',sandbox),before+1,'refit after map tiles become ready');
+  assert.equal(vm.runInContext('map.moves',sandbox),before+1);
   vm.runInContext('map.events.resize()',sandbox);
-  assert.equal(vm.runInContext('map.fits',sandbox),before+2,'refit when the viewport changes');
+  assert.equal(vm.runInContext('map.moves',sandbox),before+2);
+  for (const route of [
+    [{lon:113.8,lat:23.0},{lon:114.15,lat:22.65}],
+    [{lon:114.0,lat:22.6},{lon:114.00001,lat:22.60001}],
+    [{lon:114.0,lat:22.6},{lon:114.0,lat:22.6}],
+    [{lon:100,lat:35},{lon:120,lat:40}],
+  ]) {
+    for (const [width,height] of [[320,300],[308,316],[430,420]]) {
+      sandbox.route=route; sandbox.width=width; sandbox.height=height;
+      const view=vm.runInContext('trackViewport(route,width,height)',sandbox);
+      assert.ok(view.zoom<=16 && view.zoom>=3);
+      const y=lat=>(1-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/Math.PI)/2;
+      for (const p of route) {
+        assert.ok(Math.abs((p.lon-view.center[0])/360)*256*2**view.zoom <= width/2-35);
+        assert.ok(Math.abs(y(p.lat)-y(view.center[1]))*256*2**view.zoom <= height/2-35);
+      }
+    }
+  }
   sandbox.showTrack([]);
   assert.equal(vm.runInContext('line',sandbox),null);
 
