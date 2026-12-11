@@ -157,6 +157,7 @@ void main() {
         await show(ClimatePage(state: state), 'climate-1.1.18');
         await show(SeatPage(state: state), 'seat-1.1.18');
         await show(SoftwarePage(state: state), 'software-1.1.18');
+        await show(ControlsPage(state: state), 'controls-1.1.26');
         await show(WindowsPage(state: state), 'windows-1.1.18');
         final tags = [
           for (final n in ['主驾', '副驾', '左后', '右后'])
