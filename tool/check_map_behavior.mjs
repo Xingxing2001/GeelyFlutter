@@ -9,12 +9,12 @@ for (const interactive of [true, false]) {
   class Map {
     constructor(_, options) { this.options = options; this.events = {}; }
     on(name, fn) { this.events[name] = fn; }
-    off() {}
+    off(name, fn) { if (this.events[name] === fn) delete this.events[name]; }
     setMapStyle(style) { this.style = style; }
     setFeatures(features) { this.features = features; }
     setLayers(layers) { this.layers = layers; }
     setZoomAndCenter(zoom, point) { this.center = point; }
-    setFitView() {}
+    setFitView(...args) { this.fit = args; this.fits = (this.fits ?? 0) + 1; }
   }
   class Layer {
     constructor(options) { this.options = options; layers.push(this); }
@@ -65,5 +65,17 @@ for (const interactive of [true, false]) {
   sandbox.showTrack([{lat:22.6,lon:113.9},{lat:22.61,lon:113.91}]);
   assert.equal(vm.runInContext('line.options.path.length',sandbox),2);
   assert.equal(vm.runInContext('line.options.isOutline',sandbox),true);
+  assert.equal(vm.runInContext('map.fit[0][0]===line',sandbox),true,'fit only this route, not unrelated markers');
+  assert.equal(vm.runInContext('map.fit[1]',sandbox),true);
+  assert.deepEqual(Array.from(vm.runInContext('map.fit[2]',sandbox)),[36,36,36,36]);
+  assert.equal(vm.runInContext('map.fit[3]',sandbox),16,'short routes must not zoom into individual buildings');
+  const before = vm.runInContext('map.fits',sandbox);
+  vm.runInContext('map.events.complete()',sandbox);
+  assert.equal(vm.runInContext('map.fits',sandbox),before+1,'refit after map tiles become ready');
+  vm.runInContext('map.events.resize()',sandbox);
+  assert.equal(vm.runInContext('map.fits',sandbox),before+2,'refit when the viewport changes');
+  sandbox.showTrack([]);
+  assert.equal(vm.runInContext('line',sandbox),null);
+
 }
 console.log('PASS: shared map appearance, traffic toggles, preview gestures and tracks');
