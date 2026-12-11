@@ -8,12 +8,17 @@ import 'amap_view.dart';
 
 class HomeContextCards extends StatefulWidget {
   final AppState state;
-  const HomeContextCards({super.key, required this.state});
+  final bool loadMap;
+  const HomeContextCards({super.key, required this.state, this.loadMap = true});
   @override
   State<HomeContextCards> createState() => _HomeContextCardsState();
 }
 
-class _HomeContextCardsState extends State<HomeContextCards> {
+class _HomeContextCardsState extends State<HomeContextCards>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  late bool _mapStarted;
   Json? weather;
   bool weatherFailed = false;
   String? location;
@@ -22,12 +27,14 @@ class _HomeContextCardsState extends State<HomeContextCards> {
   @override
   void initState() {
     super.initState();
+    _mapStarted = widget.loadMap;
     load();
   }
 
   @override
   void didUpdateWidget(HomeContextCards old) {
     super.didUpdateWidget(old);
+    _mapStarted = _mapStarted || widget.loadMap;
     load();
   }
 
@@ -66,6 +73,7 @@ class _HomeContextCardsState extends State<HomeContextCards> {
 
   @override
   Widget build(BuildContext c) {
+    super.build(c);
     final colors = Theme.of(c).colorScheme;
     final point = state.point;
     final report = DateTime.tryParse('${weather?['reporttime']}');
@@ -91,7 +99,7 @@ class _HomeContextCardsState extends State<HomeContextCards> {
               fit: StackFit.expand,
               children: [
                 ColoredBox(color: colors.surfaceContainerHigh),
-                if (point != null)
+                if (point != null && _mapStarted)
                   IgnorePointer(
                     child: AmapView(
                       key: ValueKey(

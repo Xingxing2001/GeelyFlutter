@@ -7,10 +7,10 @@ const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
 for (const interactive of [true, false]) {
   const layers = [];
   class Map {
-    constructor(_, options) { this.options = options; this.events = {}; }
+    constructor(_, options) { this.options = options; this.style = options.mapStyle; this.events = {}; }
     on(name, fn) { this.events[name] = fn; }
     off(name, fn) { if (this.events[name] === fn) delete this.events[name]; }
-    setMapStyle(style) { this.style = style; }
+    setMapStyle(style) { this.style = style; this.styleUpdates = (this.styleUpdates ?? 0) + 1; }
     setFeatures(features) { this.features = features; }
     setLayers(layers) { this.layers = layers; }
     setZoomAndCenter(zoom, point) { this.center = point; this.zoom = zoom; this.moves = (this.moves ?? 0) + 1; }
@@ -59,6 +59,7 @@ for (const interactive of [true, false]) {
   assert.equal(vm.runInContext('map.style',sandbox),'amap://styles/normal');
   sandbox.setMapTheme(true);
   assert.equal(vm.runInContext('map.style',sandbox),'amap://styles/normal','dark app chrome must retain the requested colour map');
+  assert.equal(vm.runInContext('map.styleUpdates || 0',sandbox),0,'same style must not be reloaded on ready/theme changes');
   sandbox.satellite(true);
   sandbox.satellite(false);
   assert.ok(vm.runInContext('traffic.map',sandbox),'traffic remains attached when switching base layers');

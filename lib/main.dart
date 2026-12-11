@@ -16,7 +16,6 @@ import 'ui/map_page.dart';
 import 'ui/trip_pages.dart';
 import 'ui/feedback.dart';
 import 'ui/app_background.dart';
-import 'ui/amap_view.dart';
 import 'ui/owner_hub.dart';
 import 'ui/record_pages.dart';
 
@@ -37,6 +36,20 @@ class XingyueApp extends StatefulWidget {
 
 class _XingyueAppState extends State<XingyueApp> with WidgetsBindingObserver {
   AppState get state => widget.state;
+  final _cabinCache = CabinModelCache();
+  bool _startedWarmup = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_startedWarmup) {
+      _startedWarmup = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        unawaited(_cabinCache.warm(context));
+      });
+    }
+  }
+
   static const _appearanceChannel = MethodChannel('xingyue/appearance');
   Brightness? _nativeBrightness;
   bool get _android =>
@@ -78,6 +91,7 @@ class _XingyueAppState extends State<XingyueApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _cabinCache.dispose();
     if (_android) _appearanceChannel.setMethodCallHandler(null);
     super.dispose();
   }
@@ -150,7 +164,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int tab = 2;
   final Set<int> visited = {2};
   bool fuelPromptShowing = false;
-  Timer? polling, warm;
+  Timer? polling;
   bool resumed = true;
   void checkFuelReminder() {
     final s = widget.state;
@@ -226,19 +240,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         checkFuelReminder();
-        for (final image in [
-          cockpitModel,
-          seatModel,
-          windowsModel,
-          chassisModel,
-        ]) {
-          precacheImage(image, context, onError: (_, _) {});
-        }
       }
-    });
-    warm = Timer(const Duration(seconds: 2), () {
-      if (!mounted) return;
-      warmUpMap(widget.state.amap);
     });
     polling = Timer.periodic(const Duration(seconds: 30), (_) {
       if (resumed && widget.state.loggedIn) {
@@ -253,7 +255,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     carFlash.value = null;
     widget.state.removeListener(checkFuelReminder);
     polling?.cancel();
-    warm?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }

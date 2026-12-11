@@ -273,25 +273,3 @@ class _StreetPainter extends CustomPainter {
   @override
   bool shouldRepaint(_StreetPainter old) => old.color != color;
 }
-
-/// Starts the WebView engine and fills its cache before the map is opened.
-WebViewController? _warm;
-void warmUpMap(AmapService service) {
-  if (_warm != null ||
-      WebViewPlatform.instance == null ||
-      '${service.config['webKey'] ?? ''}'.isEmpty) {
-    return;
-  }
-  try {
-    final key = Uri.encodeComponent('${service.config['webKey']}');
-    _warm = WebViewController()..setJavaScriptMode(JavaScriptMode.unrestricted);
-    _warm!
-        .loadHtmlString(
-          '<script src="https://webapi.amap.com/maps?v=2.0&key=$key"></script>',
-          baseUrl: 'https://webapi.amap.com/',
-        )
-        .catchError((_) {});
-  } catch (_) {
-    // Only an optimisation.
-  }
-}

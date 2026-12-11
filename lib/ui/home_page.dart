@@ -195,26 +195,31 @@ class HomePage extends StatelessWidget {
                               child: HomeTiles(state: state, compact: compact),
                             ),
                           ),
-                          SliverList(
-                            delegate: SliverChildBuilderDelegate(
-                              (_, index) => Padding(
-                                padding: const EdgeInsets.only(bottom: 18),
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    minHeight: math.max(260, heroHeight - 2),
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.topCenter,
-                                    child: HomeContextCards(
-                                      key: ValueKey(
-                                        'context-${state.authGeneration}-${state.vin}',
+                          SliverLayoutBuilder(
+                            builder: (context, constraints) => SliverList(
+                              delegate: SliverChildBuilderDelegate(
+                                (_, index) => Padding(
+                                  padding: const EdgeInsets.only(bottom: 18),
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: math.max(260, heroHeight - 2),
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.topCenter,
+                                      child: HomeContextCards(
+                                        key: ValueKey(
+                                          'context-${state.authGeneration}-${state.vin}',
+                                        ),
+                                        state: state,
+                                        loadMap:
+                                            constraints.remainingPaintExtent >
+                                            100,
                                       ),
-                                      state: state,
                                     ),
                                   ),
                                 ),
+                                childCount: 1,
                               ),
-                              childCount: 1,
                             ),
                           ),
                         ],
