@@ -914,10 +914,10 @@ class FloorPainter extends CustomPainter {
     }
 
     if (dark) {
-      pool(1.1, 1, const Color(0xff3c404d));
-      pool(.75, .6, const Color(0x40a9b4d0));
+      pool(.86, .9, const Color(0xc03c404d));
+      pool(.62, .55, const Color(0x30a9b4d0));
     } else {
-      pool(1.1, 1, Colors.white);
+      pool(.86, .9, Colors.white);
     }
   }
 

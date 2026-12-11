@@ -345,11 +345,11 @@ class HomePage extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // The floor runs edge to edge, outside the page padding.
+          // Fade the floor to transparent before the scroll viewport clips it.
           if (!state.garage.preference('hideCar'))
             Positioned(
-              left: -26,
-              right: -26,
+              left: 0,
+              right: 0,
               top: 238 * scale,
               bottom: 0,
               child: CustomPaint(painter: FloorPainter(dark: dark)),
