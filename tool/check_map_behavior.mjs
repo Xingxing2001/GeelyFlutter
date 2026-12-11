@@ -40,7 +40,15 @@ for (const interactive of [true, false]) {
   assert.equal(options.touchZoom,interactive);
   assert.equal(options.mapStyle,'amap://styles/normal');
   assert.deepEqual(Array.from(options.features),['bg','road','point','building']);
-  assert.equal(layers.length,1,'traffic must be enabled on every shared map');
+  assert.equal(layers.length,0,'standard road colours must not be covered by traffic by default');
+  assert.equal(options.viewMode,'2D');
+  assert.equal(options.pitch,0);
+  assert.equal(options.rotation,0);
+  assert.equal(options.rotateEnable,false);
+  assert.equal(options.pitchEnable,false);
+  assert.equal(vm.runInContext('car.options.anchor',sandbox),'bottom-center');
+  assert.ok(vm.runInContext('car.options.content',sandbox).includes('viewBox="0 0 36 48"'));
+  sandbox.showTraffic(true);
   sandbox.showTraffic(true);
   assert.equal(layers.length,1,'reapplying traffic must not duplicate the layer');
   sandbox.showTraffic(false);

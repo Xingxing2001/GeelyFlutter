@@ -89,7 +89,8 @@ class AmapService {
 
   Future<List<Json>> search(String keyword, {double? lat, double? lon}) async {
     final j = await request('/v3/place/text', {
-      'keywords': keyword,
+      'keywords': keyword.trim(),
+      if (lat != null && lon != null) 'location': '$lon,$lat',
       'offset': '12',
       'extensions': 'base',
     });

@@ -25,7 +25,7 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
   Timer? timer;
   List<Json> results = [];
   int generation = 0;
-  bool searching = false, satellite = false, traffic = true, routing = false;
+  bool searching = false, satellite = false, traffic = false, routing = false;
   GeoPoint? destination;
   String? placeName;
   Json? route;
@@ -63,7 +63,12 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
     }
     setState(() => searching = true);
     try {
-      final data = await state.amap.search(value);
+      final point = state.point;
+      final data = await state.amap.search(
+        value,
+        lat: point?.lat,
+        lon: point?.lon,
+      );
       if (mounted && id == generation) {
         setState(() => results = data);
       }
@@ -204,10 +209,26 @@ class _MapPageState extends State<MapPage> with WidgetsBindingObserver {
                         radius: 26,
                         child: TextField(
                           controller: search,
+                          style: type(14, color: const Color(0xff20232b)),
+                          cursorColor: const Color(0xff1677ff),
                           decoration: InputDecoration(
-                            hintText: '搜索目的地',
+                            hintText: '搜索地点、道路、企业',
+                            hintStyle: type(14, color: const Color(0xff777f8c)),
+                            prefixIconColor: const Color(0xff626b78),
+                            suffixIconColor: const Color(0xff626b78),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(26),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(26),
+                              borderSide: const BorderSide(
+                                color: Color(0xff1677ff),
+                              ),
+                            ),
+                            filled: true,
                             prefixIcon: const Icon(Icons.search_rounded),
-                            fillColor: Colors.transparent,
+                            fillColor: Colors.white,
                             suffixIcon: searching
                                 ? const Padding(
                                     padding: EdgeInsets.all(16),
