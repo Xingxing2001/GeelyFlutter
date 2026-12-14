@@ -64,7 +64,60 @@ void main() {
     expect(find.text('第一条'), findsNothing);
     await tester.tapAt(tester.getCenter(find.text('第二条')));
     expect(taps, 1);
+    await tester.pump();
+    expect(find.text('第二条'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('第二条'), findsNothing);
   });
+  for (final message in ['验证码已发送', '指令已下发，等待车辆响应']) {
+    testWidgets(
+      '$message automatically clears quickly and outside taps dismiss it',
+      (tester) async {
+        var taps = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => taps++,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        final c = tester.element(find.byType(Scaffold));
+        toast(c, message, success: message == '验证码已发送' ? true : null);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text(message), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1200));
+        expect(find.text(message), findsNothing);
+        toast(c, message);
+        await tester.pump();
+        await tester.tapAt(const Offset(12, 12));
+        await tester.pump();
+        expect(find.text(message), findsNothing);
+        expect(taps, 1);
+        toast(c, '新结果');
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(find.text('新结果'), findsOneWidget);
+        TopNotice.clear();
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
+  testWidgets(
+    'failure text stays readable briefly then clears without blocking navigation',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: SizedBox.expand())),
+      );
+      final c = tester.element(find.byType(Scaffold));
+      toast(c, '执行失败，请本地启动车辆后重试', success: false);
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text('执行失败，请本地启动车辆后重试'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('执行失败，请本地启动车辆后重试'), findsNothing);
+    },
+  );
 }

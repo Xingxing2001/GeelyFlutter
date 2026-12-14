@@ -168,7 +168,7 @@ class ProfilePage extends StatelessWidget {
                       HealthPage(state: state) as Widget,
                     ),
                     (
-                      '车辆通知',
+                      '通知中心',
                       Icons.notifications_none_rounded,
                       NotificationsPage(state: state) as Widget,
                     ),

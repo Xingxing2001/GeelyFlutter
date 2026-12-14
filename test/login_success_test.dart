@@ -43,7 +43,7 @@ void main() {
     }
   });
   testWidgets(
-    'fresh login shows success dialog once; refresh does not reopen it',
+    'fresh login shows a short success notice once; refresh does not reopen it',
     (tester) async {
       tester.view.physicalSize = const Size(410, 900);
       tester.view.devicePixelRatio = 1;
@@ -58,7 +58,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       await state.login('13800000000', '123456');
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 150));
       expect(find.text('登录成功'), findsOneWidget);
       expect(find.text('开始用车'), findsNothing);
       await tester.runAsync(
@@ -90,14 +92,16 @@ void main() {
     expect(find.text('登录成功'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
-  testWidgets('logout closes only the success dialog and returns to login', (
+  testWidgets('logout clears the success notice and returns to login', (
     tester,
   ) async {
     final state = AppState(LoginClient())..starting = false;
     await tester.pumpWidget(XingyueApp(state: state));
     await tester.pumpAndSettle();
     await state.login('13800000000', '123456');
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('登录成功'), findsOneWidget);
     await state.logout();
     await tester.pumpAndSettle();

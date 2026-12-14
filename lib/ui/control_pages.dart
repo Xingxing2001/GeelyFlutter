@@ -106,73 +106,60 @@ Future<bool> runControl(
     notice('车辆行驶中，暂不可操作');
     return false;
   }
+  final generation = state.authGeneration;
+  bool current() =>
+      state.loggedIn &&
+      scope == state.garage.accountKey &&
+      state.vin == car['vin'] &&
+      state.authGeneration == generation;
   final job = CommandJob(
     client: state.client,
     store: state.garage,
     car: car,
     command: command,
-    stillValid: () => state.vin == car['vin'],
+    stillValid: current,
     canSubmit: () =>
-        state.loggedIn &&
-        scope == state.garage.accountKey &&
-        state.vin == car['vin'] &&
+        current() &&
         !state.isDriving &&
         state.selected?['ownerFlag'] == true &&
         state.supported(command.capabilities),
   );
   final id = '${job.created.microsecondsSinceEpoch}';
   state.controlJob = id;
-  final navigator = Navigator.of(c, rootNavigator: true);
-  final route = controlLoadingRoute(c, title: command.title);
-  void closeLoading() {
-    final nav = route.navigator;
-    if (nav != null && nav.mounted && route.isActive) {
-      nav.removeRoute(route);
-    }
+  state.announceControl('正在下发${command.title}指令…');
+  var announced = false;
+  void progress() {
+    if (!current() || announced || job.sessionId == null || job.ended) return;
+    announced = true;
+    state.announceControl('${command.title}指令已下发，等待车辆响应');
   }
 
-  void authChanged() {
-    if (!state.loggedIn ||
-        scope != state.garage.accountKey ||
-        state.vin != car['vin']) {
-      closeLoading();
-      TopNotice.clear();
-    }
-  }
-
-  state.addListener(authChanged);
-  navigator.push(route);
+  job.addListener(progress);
   try {
+    // The future still reports the final result to its caller. Navigation and
+    // touches remain available while the command is monitored independently.
     await job.start();
   } finally {
-    state.removeListener(authChanged);
-    closeLoading();
-    if (state.controlJob == id) {
-      state.controlJob = null;
-    }
+    job.removeListener(progress);
+    if (state.controlJob == id) state.controlJob = null;
   }
   final done = job.stage == '执行成功';
-  if (c.mounted &&
-      state.loggedIn &&
-      scope == state.garage.accountKey &&
-      state.vin == car['vin']) {
-    if (job.stage == '执行成功') {
+  if (current()) {
+    if (done) {
       if (command.id.startsWith('find') && command.id.contains('light')) {
         carFlash.value = (vin: state.vin, at: DateTime.now());
       }
-      TopNotice.show(c, '${command.title}成功', success: true);
+      state.announceControl('${command.title}成功', success: true);
     } else if (job.stage == '已取消') {
-      TopNotice.show(c, job.detail, success: false);
+      state.announceControl(job.detail, success: false);
     } else if (job.stage == '执行失败') {
-      TopNotice.show(c, '${command.title}失败，请稍后重试', success: false);
+      state.announceControl('${command.title}失败：${job.detail}', success: false);
     } else {
-      TopNotice.show(c, '结果暂未确认，请刷新车况');
+      state.announceControl('${command.title}结果暂未确认，请刷新车况');
     }
   }
   job.dispose();
-  if (state.loggedIn && state.vin == car['vin']) {
-    await state.reload();
-  }
+  if (current()) await state.reload();
   return done;
 }
 
@@ -229,38 +216,44 @@ class ControlEntryCards extends StatelessWidget {
                 right: item.$1 == '门窗' ? 6 : 0,
                 left: item.$1 == '车辆健康' ? 6 : 0,
               ),
-              child: SoftCard(
-                padding: EdgeInsets.zero,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(22),
-                  onTap: () => pushPage(c, item.$4),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            IconBadge(item.$2, size: 44),
-                            const Spacer(),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 18,
+              child: Semantics(
+                button: true,
+                child: SoftCard(
+                  padding: EdgeInsets.zero,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => pushPage(c, item.$4),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              IconBadge(item.$2, size: 44),
+                              const Spacer(),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18,
+                                color: mutedOf(c),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                          Text(
+                            item.$1,
+                            style: type(17, weight: FontWeight.w500),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            item.$3,
+                            style: type(
+                              11,
                               color: mutedOf(c),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Text(item.$1, style: type(17, weight: FontWeight.w500)),
-                        const SizedBox(height: 7),
-                        Text(
-                          item.$3,
-                          style: type(
-                            11,
-                            color: mutedOf(c),
-                          ).copyWith(height: 1.5),
-                        ),
-                      ],
+                            ).copyWith(height: 1.5),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

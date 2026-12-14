@@ -46,31 +46,3 @@ Future<bool> confirmVehicleControl(
     changes?.removeListener(checkValidity);
   }
 }
-
-DialogRoute<void> controlLoadingRoute(BuildContext context, {String? title}) =>
-    DialogRoute<void>(
-      context: context,
-      barrierDismissible: false,
-      barrierColor: Colors.black.withValues(alpha: .2),
-      builder: (dialog) => PopScope(
-        canPop: false,
-        child: Center(
-          child: Semantics(
-            label: '正在处理车辆操作',
-            liveRegion: true,
-            excludeSemantics: true,
-            child: HudBox(
-              icon: const SizedBox.square(
-                dimension: 42,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  strokeCap: StrokeCap.round,
-                  color: Colors.white,
-                ),
-              ),
-              text: title == null ? '正在执行…' : '正在$title…',
-            ),
-          ),
-        ),
-      ),
-    );

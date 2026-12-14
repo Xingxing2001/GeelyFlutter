@@ -10,9 +10,10 @@ import '../api/features.dart';
 import '../models/app_state.dart';
 import 'components.dart';
 import 'design.dart';
-import 'fence_pages.dart';
 import 'appearance_page.dart';
 import 'car_color_page.dart';
+import 'notifications_page.dart';
+export 'notifications_page.dart' show NotificationsPage;
 
 /// Status groups needed to verify field names. No identity, place or time.
 String statusDiagnostics(AppState state) =>
@@ -104,7 +105,7 @@ class SettingsPage extends StatelessWidget {
               children: [
                 ListTile(
                   leading: const Icon(Icons.notifications_none_rounded),
-                  title: const Text('车辆通知'),
+                  title: const Text('通知中心'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => pushPage(c, NotificationsPage(state: state)),
                 ),
@@ -155,134 +156,6 @@ class SettingsPage extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
-}
-
-class NotificationsPage extends StatefulWidget {
-  final AppState state;
-  const NotificationsPage({super.key, required this.state});
-  @override
-  State<NotificationsPage> createState() => _NotificationsState();
-}
-
-class _NotificationsState extends State<NotificationsPage> {
-  int tab = 0;
-  late Future<dynamic> future;
-  @override
-  void initState() {
-    super.initState();
-    load();
-  }
-
-  void load() {
-    future = widget.state.selected == null
-        ? Future.value([])
-        : widget.state.client.messages(widget.state.selected!);
-  }
-
-  @override
-  Widget build(BuildContext c) => AppPage(
-    title: '通知中心',
-    actions: [
-      IconButton(
-        tooltip: '刷新通知',
-        onPressed: () => setState(load),
-        icon: const Icon(Icons.refresh_rounded),
-      ),
-    ],
-    child: ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('车辆通知')),
-            ButtonSegment(value: 1, label: Text('提醒')),
-          ],
-          selected: {tab},
-          onSelectionChanged: (s) => setState(() => tab = s.first),
-        ),
-        const SizedBox(height: 20),
-        if (tab == 1)
-          StateView(
-            state: widget.state,
-            builder: (c) {
-              final rows = [
-                ...widget.state.garage.records('fenceEvents', widget.state.vin),
-                ...widget.state.garage.records('notices', widget.state.vin),
-              ];
-              return Column(
-                children: [
-                  if (rows.isEmpty)
-                    const EmptyView('暂无提醒', '开启围栏并同步位置后，在这里查看事件。'),
-                  for (final r in rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SoftCard(
-                        child: ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.radar_rounded),
-                          title: Text(
-                            '${r['title'] ?? '${r['event']} ${r['name']}'}',
-                          ),
-                          subtitle: Text(displayTime(r['time'])),
-                          onTap: () =>
-                              pushPage(c, FenceEventsPage(state: widget.state)),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          )
-        else
-          FutureBuilder(
-            future: future,
-            builder: (c, s) {
-              if (s.connectionState != ConnectionState.done) {
-                return const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                );
-              }
-              if (s.hasError) {
-                return EmptyView(
-                  '车辆消息暂不可用',
-                  '${s.error}',
-                  onRetry: () => setState(load),
-                );
-              }
-              final rows = objectList(s.data);
-              return Column(
-                children: [
-                  if (rows.isEmpty) const EmptyView('暂无车辆消息', '有新消息时会在这里通知你。'),
-                  for (final r in rows)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: SoftCard(
-                        padding: EdgeInsets.zero,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.all(16),
-                          leading: const Icon(Icons.notifications_none_rounded),
-                          title: Text(
-                            '${r['title'] ?? r['msgTitle'] ?? '车辆消息'}',
-                          ),
-                          subtitle: Text(
-                            displayTime(r['createTime'] ?? r['time']),
-                          ),
-                          onTap: () => showMessage(
-                            c,
-                            '${r['title'] ?? r['msgTitle'] ?? '车辆消息'}',
-                            '${r['content'] ?? r['msgContent'] ?? '暂无正文'}',
-                            action: '关闭',
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-      ],
     ),
   );
 }

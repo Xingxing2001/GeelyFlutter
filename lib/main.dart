@@ -15,6 +15,7 @@ import 'ui/profile_page.dart';
 import 'ui/map_page.dart';
 import 'ui/trip_pages.dart';
 import 'ui/feedback.dart';
+import 'ui/control_notice_host.dart';
 import 'ui/app_background.dart';
 import 'ui/owner_hub.dart';
 import 'ui/record_pages.dart';
@@ -129,7 +130,14 @@ class _XingyueAppState extends State<XingyueApp> with WidgetsBindingObserver {
       title: 'Geely Relay',
       builder: (context, child) => AppearanceScope(
         store: state.appearance,
-        child: AuthNoticeHost(state: state, child: child!),
+        child: AuthNoticeHost(
+          state: state,
+          child: ControlNoticeHost(
+            state: state,
+            navigatorKey: stateNavigator(state),
+            child: child!,
+          ),
+        ),
       ),
       debugShowCheckedModeBanner: false,
       locale: const Locale('zh', 'CN'),

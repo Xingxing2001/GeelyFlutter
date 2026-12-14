@@ -72,10 +72,18 @@ void showFuelSheet(
   ),
 );
 
+enum HomeTileSection { all, metrics, controls }
+
 class HomeTiles extends StatelessWidget {
   final AppState state;
   final bool compact;
-  const HomeTiles({super.key, required this.state, this.compact = false});
+  final HomeTileSection section;
+  const HomeTiles({
+    super.key,
+    required this.state,
+    this.compact = false,
+    this.section = HomeTileSection.all,
+  });
   @override
   Widget build(BuildContext c) {
     final gap = compact ? 6.0 : 10.0;
@@ -83,112 +91,115 @@ class HomeTiles extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: compact ? 5 : 10),
-          child: Row(
+        if (section != HomeTileSection.controls)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: compact ? 5 : 10),
+            child: Row(
+              children: [
+                _metric(
+                  c,
+                  '续航',
+                  state.value('basic', 'distanceToEmpty'),
+                  '公里',
+                  semantic: '续航 ${state.value('basic', 'distanceToEmpty')} 公里',
+                ),
+                _metric(
+                  c,
+                  '近500km油耗',
+                  state.realFuel?.text ?? '—',
+                  '升/百公里',
+                  semantic: '近500公里油耗 ${state.realFuel?.text ?? '—'} L/100km',
+                  onTap: () => showFuelSheet(c, state),
+                ),
+                _metric(
+                  c,
+                  '总里程',
+                  state.value('additionalMaintenanceStatus', 'odometer'),
+                  '公里',
+                  semantic:
+                      '总里程 ${state.value('additionalMaintenanceStatus', 'odometer')} km',
+                ),
+              ],
+            ),
+          ),
+        if (section != HomeTileSection.metrics) ...[
+          SizedBox(height: gap),
+          Row(
             children: [
-              _metric(
+              _quick(
                 c,
-                '续航',
-                state.value('basic', 'distanceToEmpty'),
-                '公里',
-                semantic: '续航 ${state.value('basic', 'distanceToEmpty')} 公里',
+                '关闭车窗',
+                'window',
+                state.remoteBlocked
+                    ? null
+                    : () => runControl(
+                        c,
+                        state,
+                        ControlCommand.window('window', false),
+                      ),
               ),
-              _metric(
+              _quick(
                 c,
-                '近500km油耗',
-                state.realFuel?.text ?? '—',
-                '升/百公里',
-                semantic: '近500公里油耗 ${state.realFuel?.text ?? '—'} L/100km',
-                onTap: () => showFuelSheet(c, state),
+                '一键强冷',
+                'climate',
+                state.remoteBlocked
+                    ? null
+                    : () => runControl(
+                        c,
+                        state,
+                        ControlCommand.climatePreset(cool: true),
+                      ),
               ),
-              _metric(
+              _quick(
                 c,
-                '总里程',
-                state.value('additionalMaintenanceStatus', 'odometer'),
-                '公里',
-                semantic:
-                    '总里程 ${state.value('additionalMaintenanceStatus', 'odometer')} km',
+                '车辆健康',
+                'home',
+                () => pushPage(c, HealthPage(state: state)),
+              ),
+              _quick(
+                c,
+                '寻车',
+                'light',
+                state.remoteBlocked
+                    ? null
+                    : () => runControl(
+                        c,
+                        state,
+                        ControlCommand.find('horn-light-flash'),
+                      ),
               ),
             ],
           ),
-        ),
-        SizedBox(height: gap),
-        Row(
-          children: [
-            _quick(
-              c,
-              '关闭车窗',
-              'window',
-              state.remoteBlocked
-                  ? null
-                  : () => runControl(
-                      c,
-                      state,
-                      ControlCommand.window('window', false),
-                    ),
-            ),
-            _quick(
-              c,
-              '一键强冷',
-              'climate',
-              state.remoteBlocked
-                  ? null
-                  : () => runControl(
-                      c,
-                      state,
-                      ControlCommand.climatePreset(cool: true),
-                    ),
-            ),
-            _quick(
-              c,
-              '车辆健康',
-              'home',
-              () => pushPage(c, HealthPage(state: state)),
-            ),
-            _quick(
-              c,
-              '寻车',
-              'light',
-              state.remoteBlocked
-                  ? null
-                  : () => runControl(
-                      c,
-                      state,
-                      ControlCommand.find('horn-light-flash'),
-                    ),
-            ),
-          ],
-        ),
-        SizedBox(height: gap),
-        SizedBox(
-          height: height,
-          child: Row(
-            children: [
-              Expanded(
-                child: _action(
-                  c,
-                  '空调',
-                  '车内 ${state.value('climateStatus', 'interiorTemp')}°',
-                  'climate',
-                  () => pushPage(c, ClimatePage(state: state)),
-                  small: true,
+          SizedBox(height: gap),
+          SizedBox(
+            height: height,
+            child: Row(
+              children: [
+                Expanded(
+                  child: _action(
+                    c,
+                    '空调',
+                    '车内 ${state.value('climateStatus', 'interiorTemp')}°',
+                    'climate',
+                    () => pushPage(c, ClimatePage(state: state)),
+                    small: true,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _action(
-                  c,
-                  '座椅',
-                  '加热通风',
-                  'seat',
-                  () => pushPage(c, SeatPage(state: state)),
-                  small: true,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _action(
+                    c,
+                    '座椅',
+                    '加热通风',
+                    'seat',
+                    () => pushPage(c, SeatPage(state: state)),
+                    small: true,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

@@ -69,6 +69,51 @@ class GarageStore extends ChangeNotifier {
     await save();
   }
 
+  bool notificationRead(String vin, String id, String revision) {
+    final all = data['notificationReads'];
+    final vehicle = all is Map ? all[vin] : null;
+    return vehicle is Map && vehicle[id] == revision;
+  }
+
+  Future<void> markNotificationsRead(
+    String vin,
+    Map<String, String> revisions,
+  ) async {
+    if (accountKey == null || vin.isEmpty || revisions.isEmpty) return;
+    final generation = _generation;
+    final key = _key!;
+    await _queued(() async {
+      if (generation != _generation || key != _key) return;
+      final old = data['notificationReads'];
+      final all = old is Map
+          ? Map<String, dynamic>.from(old)
+          : <String, dynamic>{};
+      final before = all[vin] is Map
+          ? Map<String, dynamic>.from(all[vin])
+          : <String, dynamic>{};
+      final next = <String, dynamic>{
+        ...all,
+        vin: <String, dynamic>{...before, ...revisions},
+      };
+      data['notificationReads'] = next;
+      try {
+        await storage.write(key: key, value: jsonEncode(data));
+      } catch (_) {
+        if (_generation == generation &&
+            identical(data['notificationReads'], next)) {
+          if (old == null) {
+            data.remove('notificationReads');
+          } else {
+            data['notificationReads'] = old;
+          }
+          notifyListeners();
+        }
+        rethrow;
+      }
+    });
+    if (generation == _generation && key == _key) notifyListeners();
+  }
+
   List<Json> records(String bucket, String vin) =>
       ((data[bucket] as List?) ?? [])
           .whereType<Map>()

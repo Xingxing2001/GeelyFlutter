@@ -14,6 +14,69 @@ class ControlCommand {
     this.capabilities, {
     this.closes = false,
   });
+
+  /// Official TSP v2 environment controls use RCE/RCC. C_ZAF capability
+  /// names describe features; they do not select the wire service identifier.
+  static bool usesTspV2Environment(Json car) {
+    final framework = int.tryParse('${car['tspFramework'] ?? 0}') ?? 0;
+    final platform = framework != 0
+        ? framework
+        : int.tryParse('${car['tspPlatform']}');
+    return platform == 2 &&
+        const ['2.0', '3.0', '4.0'].contains('${car['geea']}');
+  }
+
+  Json bodyForVehicle(Json car) {
+    if (body['serviceId'] != 'ZAF' || !usesTspV2Environment(car)) return body;
+    final parameters = <String, dynamic>{
+      for (final p in body['setting']['serviceParameters'] as List)
+        '${p['key']}': p['value'],
+    };
+    Json request(
+      String service,
+      bool on,
+      Map<String, dynamic> values, {
+      int? minutes,
+    }) {
+      final value = commandBody(service, on ? 'start' : 'stop', values);
+      if (minutes != null) {
+        value['setting'] = <String, dynamic>{
+          ...value['setting'],
+          'operationScheduling': {'duration': minutes.clamp(1, 60) * 6},
+        };
+      }
+      return value;
+    }
+
+    if (parameters.containsKey('AC')) {
+      final on = parameters['AC'] == true;
+      return request('RCE', on, {
+        'rce.conditioner': '1',
+        if (on) 'rce.temp': '${parameters['AC.temp']}',
+      }, minutes: on ? parameters['AC.duration'] as int : null);
+    }
+    for (final target in ['SH.11', 'SH.19', 'SV.11']) {
+      if (!parameters.containsKey(target)) continue;
+      final on = parameters[target] == true;
+      final heat = target.startsWith('SH.');
+      return request('RCE', on, {
+        'rce.conditioner': heat ? '3' : '4',
+        'rce.level': on ? '${parameters['$target.level']}' : '0',
+        heat ? 'rce.heat' : 'rce.ventilation': target.endsWith('.19')
+            ? 'front-right'
+            : 'front-left',
+      }, minutes: parameters['$target.duration'] as int? ?? 15);
+    }
+    if (parameters.containsKey('CV')) {
+      final on = parameters['CV'] == true;
+      return request('RCC', on, {
+        'rcc.conditioner': '50',
+        'rcc.ventilation': '0',
+      }, minutes: on ? parameters['CV.duration'] as int : null);
+    }
+    return body;
+  }
+
   static ControlCommand lock(bool lock) => ControlCommand(
     lock ? 'lock' : 'unlock',
     lock ? '锁定车门' : '解锁车门',
@@ -40,9 +103,9 @@ class ControlCommand {
     '车辆将进行开合动作，请确认附近无人或物体阻挡。',
     commandBody('RWS', open ? 'start' : 'stop', {'target': target}),
     target == 'sunroof'
-        ? const ['C_RWS_3']
-        : target == 'sunshade'
         ? const ['C_RWS_4']
+        : target == 'sunshade'
+        ? const ['C_RWS_3']
         : const ['C_RWS_1', 'C_RWS_2'],
     closes: !open,
   );

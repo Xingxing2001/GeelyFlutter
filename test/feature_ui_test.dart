@@ -16,6 +16,44 @@ import 'app_test.dart' show TestClient;
 import 'package:xingyue_app/ui/design.dart';
 
 void main() {
+  testWidgets('vehicle entry cards expose buttons and navigate back', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final state = AppState(TestClient())..starting = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ControlEntryCards(state: state)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final entry in [('门窗', WindowsPage), ('车辆健康', HealthPage)]) {
+        final label = find.text(entry.$1);
+        expect(
+          tester.getSemantics(label),
+          matchesSemantics(
+            isButton: true,
+            hasTapAction: true,
+            isFocusable: true,
+            hasFocusAction: true,
+            label: entry.$1 == '门窗'
+                ? '门窗\n车窗 · 天窗 · 遮阳帘'
+                : '车辆健康\n胎压 · 电瓶 · 保养',
+          ),
+        );
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+        expect(find.byType(entry.$2), findsOneWidget);
+        tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(ControlEntryCards), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    } finally {
+      semantics.dispose();
+    }
+  });
   for (final brightness in Brightness.values) {
     for (final width in [360.0, 430.0]) {
       testWidgets(

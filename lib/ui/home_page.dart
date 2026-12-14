@@ -191,8 +191,24 @@ class HomePage extends StatelessWidget {
                           SliverPersistentHeader(
                             pinned: true,
                             delegate: _HomeMetricsHeader(
-                              height: metricsHeight + controlsHeight,
-                              child: HomeTiles(state: state, compact: compact),
+                              height: metricsHeight,
+                              child: HomeTiles(
+                                state: state,
+                                compact: compact,
+                                section: HomeTileSection.metrics,
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: controlsHeight,
+                              child: Center(
+                                child: HomeTiles(
+                                  state: state,
+                                  compact: compact,
+                                  section: HomeTileSection.controls,
+                                ),
+                              ),
                             ),
                           ),
                           SliverLayoutBuilder(
@@ -202,7 +218,10 @@ class HomePage extends StatelessWidget {
                                   padding: const EdgeInsets.only(bottom: 18),
                                   child: ConstrainedBox(
                                     constraints: BoxConstraints(
-                                      minHeight: math.max(260, heroHeight - 2),
+                                      minHeight: math.max(
+                                        260,
+                                        viewport.maxHeight - metricsHeight,
+                                      ),
                                     ),
                                     child: Align(
                                       alignment: Alignment.topCenter,
@@ -735,12 +754,12 @@ class _HomeMetricsHeader extends SliverPersistentHeaderDelegate {
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) => Container(
-    color: overlapsContent
-        ? Theme.of(context).scaffoldBackgroundColor
-        : Colors.transparent,
-    alignment: Alignment.center,
-    child: child,
+  ) => ClipRect(
+    child: Container(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      alignment: Alignment.center,
+      child: child,
+    ),
   );
   @override
   bool shouldRebuild(_HomeMetricsHeader old) =>

@@ -8,10 +8,36 @@ import 'appearance_store.dart';
 import 'driving_log.dart';
 import 'real_fuel.dart';
 
+class VehicleControlNotice {
+  final String message, vin;
+  final String? accountKey;
+  final int generation;
+  final bool? success;
+  const VehicleControlNotice(
+    this.message,
+    this.vin,
+    this.accountKey,
+    this.generation,
+    this.success,
+  );
+}
+
 class AppState extends ChangeNotifier {
   final GeelyClient client;
   bool starting = true, busy = false;
   String? controlJob;
+  VehicleControlNotice? controlNotice;
+  void announceControl(String message, {bool? success}) {
+    controlNotice = VehicleControlNotice(
+      message,
+      vin,
+      garage.accountKey,
+      authGeneration,
+      success,
+    );
+    notifyListeners();
+  }
+
   bool loginNoticePending = false;
   String? authNotice;
   int authGeneration = 0;
@@ -31,6 +57,7 @@ class AppState extends ChangeNotifier {
     cached = false;
     fetchedAt = null;
     controlJob = null;
+    controlNotice = null;
     busy = false;
     loginNoticePending = false;
     error = null;

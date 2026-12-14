@@ -10,6 +10,7 @@ import 'package:xingyue_app/main.dart';
 import 'package:xingyue_app/models/app_state.dart';
 import 'package:xingyue_app/services/amap_service.dart';
 import 'package:xingyue_app/ui/home_context_cards.dart';
+import 'package:xingyue_app/ui/home_tiles.dart';
 import 'app_test.dart' show TestClient, review;
 
 void main() {
@@ -112,7 +113,39 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          if (scale == 1) await review(tester, 'home-expanded-1.1.19-$dark');
+          if (scale == 1) await review(tester, 'home-expanded-1.1.29-$dark');
+          final scroll = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(CustomScrollView).first,
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          for (final offset in [150.0, 300.0, 450.0, 600.0]) {
+            scroll.jumpTo(offset.clamp(0, scroll.maxScrollExtent));
+            await tester.pumpAndSettle();
+            if (find.text('车辆管理').evaluate().isNotEmpty) {
+              final controls = find.ancestor(
+                of: find.text('空调'),
+                matching: find.byType(HomeTiles),
+              );
+              expect(
+                tester.getRect(controls).bottom,
+                lessThanOrEqualTo(tester.getRect(find.text('车辆管理')).top),
+                reason:
+                    'controls must scroll ahead of vehicle management at offset $offset',
+              );
+            }
+            if (scale == 1) {
+              await review(
+                tester,
+                'home-scroll-1.1.29-$dark-${offset.toInt()}',
+              );
+            }
+          }
           await tester.drag(
             find.byType(CustomScrollView).first,
             const Offset(0, -650),
@@ -123,6 +156,10 @@ void main() {
           });
           await tester.pumpAndSettle();
           expect(find.byType(HomeContextCards), findsOneWidget);
+          expect(
+            find.bySemanticsLabel('空调，车内 26°').hitTestable(),
+            findsNothing,
+          );
           expect(find.text('东城区'), findsOneWidget);
           expect(find.text('23°'), findsOneWidget);
           expect(
@@ -130,7 +167,7 @@ void main() {
             findsOneWidget,
           );
           expect(find.bySemanticsLabel('查看车辆健康').hitTestable(), findsNothing);
-          if (scale == 1) await review(tester, 'home-folded-1.1.19-$dark');
+          if (scale == 1) await review(tester, 'home-folded-1.1.29-$dark');
           expect(tester.takeException(), null);
           await tester.pumpWidget(const SizedBox());
         },

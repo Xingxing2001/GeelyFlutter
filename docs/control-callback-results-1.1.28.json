@@ -1,0 +1,682 @@
+{
+  "date": "2026-12-13",
+  "version": "1.1.28+53",
+  "baseline": {
+    "counts": {
+      "执行失败": 27,
+      "执行成功": 17
+    },
+    "commands": [
+      {
+        "id": "find_light-flash",
+        "title": "闪灯寻车",
+        "stage": "执行失败",
+        "detail": "执行失败，请稍后重试",
+        "elapsedMs": 35604,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4044,
+        "cleanup": false
+      },
+      {
+        "id": "lock",
+        "title": "锁定车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 6978,
+        "cleanup": false
+      },
+      {
+        "id": "unlock",
+        "title": "解锁车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 6978,
+        "cleanup": false
+      },
+      {
+        "id": "lock",
+        "title": "锁定车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 6747,
+        "cleanup": false
+      },
+      {
+        "id": "find_horn",
+        "title": "鸣笛寻车",
+        "stage": "执行成功",
+        "detail": "鸣笛操作成功",
+        "elapsedMs": 8278,
+        "cleanup": false
+      },
+      {
+        "id": "find_horn-light-flash",
+        "title": "鸣笛并闪灯",
+        "stage": "执行成功",
+        "detail": "寻车操作成功",
+        "elapsedMs": 7666,
+        "cleanup": false
+      },
+      {
+        "id": "ventilate_true",
+        "title": "打开通风缝隙",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 7672,
+        "cleanup": false
+      },
+      {
+        "id": "window_false",
+        "title": "关闭车窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 6998,
+        "cleanup": false
+      },
+      {
+        "id": "window_true",
+        "title": "打开车窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 10414,
+        "cleanup": false
+      },
+      {
+        "id": "window_false",
+        "title": "关闭车窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 10183,
+        "cleanup": false
+      },
+      {
+        "id": "sunroof_true",
+        "title": "打开天窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 16330,
+        "cleanup": false
+      },
+      {
+        "id": "sunroof_false",
+        "title": "关闭天窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 14783,
+        "cleanup": false
+      },
+      {
+        "id": "sunshade_true",
+        "title": "打开遮阳帘",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 7192,
+        "cleanup": false
+      },
+      {
+        "id": "sunshade_false",
+        "title": "关闭遮阳帘",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 19679,
+        "cleanup": false
+      },
+      {
+        "id": "climate_true",
+        "title": "开启空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3998,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4040,
+        "cleanup": false
+      },
+      {
+        "id": "climate_cool",
+        "title": "一键强冷",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3857,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3998,
+        "cleanup": false
+      },
+      {
+        "id": "climate_heat",
+        "title": "一键强热",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4032,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3996,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_1",
+        "title": "主驾加热 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3979,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_2",
+        "title": "主驾加热 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4019,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_3",
+        "title": "主驾加热 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3994,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_0",
+        "title": "主驾加热关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4008,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_1",
+        "title": "副驾加热 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3843,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_2",
+        "title": "副驾加热 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4020,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_3",
+        "title": "副驾加热 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3986,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_0",
+        "title": "副驾加热关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4035,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_1",
+        "title": "主驾通风 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4011,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_2",
+        "title": "主驾通风 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4214,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_3",
+        "title": "主驾通风 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3985,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_0",
+        "title": "主驾通风关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4061,
+        "cleanup": false
+      },
+      {
+        "id": "ventilate_true",
+        "title": "开启座舱通风",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3978,
+        "cleanup": false
+      },
+      {
+        "id": "ventilate_false",
+        "title": "关闭座舱通风",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4034,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4012,
+        "cleanup": true
+      },
+      {
+        "id": "window_false",
+        "title": "关闭车窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 6981,
+        "cleanup": true
+      },
+      {
+        "id": "sunroof_false",
+        "title": "关闭天窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 7155,
+        "cleanup": true
+      },
+      {
+        "id": "sunshade_false",
+        "title": "关闭遮阳帘",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 7053,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SH.11_0",
+        "title": "主驾加热关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 7263,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SH.19_0",
+        "title": "副驾加热关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 4443,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SV.11_0",
+        "title": "主驾通风关闭",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3962,
+        "cleanup": true
+      },
+      {
+        "id": "ventilate_false",
+        "title": "关闭座舱通风",
+        "stage": "执行失败",
+        "detail": "执行失败",
+        "elapsedMs": 3991,
+        "cleanup": true
+      },
+      {
+        "id": "lock",
+        "title": "锁定车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "elapsedMs": 7629,
+        "cleanup": true
+      }
+    ]
+  },
+  "afterTspV2Adaptation": {
+    "counts": {
+      "执行成功": 19,
+      "执行失败": 12
+    },
+    "commands": [
+      {
+        "id": "lock",
+        "title": "锁定车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RDL_2_1_1",
+        "elapsedMs": 19677,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 7208,
+        "cleanup": false
+      },
+      {
+        "id": "climate_true",
+        "title": "开启空调",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 21671,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4059,
+        "cleanup": false
+      },
+      {
+        "id": "climate_cool",
+        "title": "一键强冷",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19776,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4026,
+        "cleanup": false
+      },
+      {
+        "id": "climate_heat",
+        "title": "一键强热",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19526,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4017,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_1",
+        "title": "主驾加热 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19586,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_2",
+        "title": "主驾加热 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 21349,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_3",
+        "title": "主驾加热 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19516,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.11_0",
+        "title": "主驾加热关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 3843,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_1",
+        "title": "副驾加热 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19954,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_2",
+        "title": "副驾加热 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 27297,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_3",
+        "title": "副驾加热 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 27718,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SH.19_0",
+        "title": "副驾加热关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4092,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_1",
+        "title": "主驾通风 1 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19840,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_2",
+        "title": "主驾通风 2 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 19679,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_3",
+        "title": "主驾通风 3 挡",
+        "stage": "执行失败",
+        "detail": "执行失败，请本地启动车辆后重试",
+        "resultStatus": "2",
+        "descriptionCode": "2048",
+        "elapsedMs": 22239,
+        "cleanup": false
+      },
+      {
+        "id": "seat_SV.11_0",
+        "title": "主驾通风关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4251,
+        "cleanup": false
+      },
+      {
+        "id": "ventilate_true",
+        "title": "开启座舱通风",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCC_2_1_1",
+        "elapsedMs": 7190,
+        "cleanup": false
+      },
+      {
+        "id": "ventilate_false",
+        "title": "关闭座舱通风",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCC_2_1_0",
+        "elapsedMs": 7203,
+        "cleanup": false
+      },
+      {
+        "id": "climate_false",
+        "title": "关闭空调",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4260,
+        "cleanup": true
+      },
+      {
+        "id": "window_false",
+        "title": "关闭车窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RWS_2_1_0",
+        "elapsedMs": 7115,
+        "cleanup": true
+      },
+      {
+        "id": "sunroof_false",
+        "title": "关闭天窗",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RWS_2_1_0",
+        "elapsedMs": 6937,
+        "cleanup": true
+      },
+      {
+        "id": "sunshade_false",
+        "title": "关闭遮阳帘",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RWS_2_1_0",
+        "elapsedMs": 7273,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SH.11_0",
+        "title": "主驾加热关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4032,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SH.19_0",
+        "title": "副驾加热关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4008,
+        "cleanup": true
+      },
+      {
+        "id": "seat_SV.11_0",
+        "title": "主驾通风关闭",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCE_2_1_0",
+        "elapsedMs": 4084,
+        "cleanup": true
+      },
+      {
+        "id": "ventilate_false",
+        "title": "关闭座舱通风",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RCC_2_1_0",
+        "elapsedMs": 7236,
+        "cleanup": true
+      },
+      {
+        "id": "lock",
+        "title": "锁定车门",
+        "stage": "执行成功",
+        "detail": "车辆已确认执行",
+        "resultStatus": "1",
+        "descriptionCode": "RDL_2_1_1",
+        "elapsedMs": 6991,
+        "cleanup": true
+      }
+    ]
+  }
+}

@@ -36,7 +36,7 @@ class CountClient extends TestClient {
     if (path.contains('queryProcessResult')) {
       return {
         'code': 0,
-        'data': {'status': 3},
+        'data': {'status': 1},
       };
     }
     return {'code': 0, 'data': <String, dynamic>{}};

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'design.dart';
 
@@ -219,15 +220,27 @@ class SheetHeader extends StatelessWidget {
 void toast(BuildContext c, String s, {bool? success}) =>
     TopNotice.show(c, s, success: success);
 
-/// One toast at a time, above every route. Never intercepts touches.
+const _noticeTransition = Duration(milliseconds: 150);
+
+/// One short notice above every route. Any new touch dismisses it, and the
+/// same touch continues to the underlying page.
 class TopNotice {
   static OverlayEntry? _entry;
   static Timer? _timer;
+  static bool _watchingTouches = false;
+  static void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) clear();
+  }
+
   static void clear() {
     _timer?.cancel();
     _timer = null;
     _entry?.remove();
     _entry = null;
+    if (_watchingTouches) {
+      GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+      _watchingTouches = false;
+    }
   }
 
   static void show(
@@ -250,13 +263,17 @@ class TopNotice {
     );
     _entry = entry;
     overlay.insert(entry);
-    final base = success == true ? 1800 : 2000 + message.length * 60;
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+    _watchingTouches = true;
     final ms = MediaQuery.maybeOf(context)?.accessibleNavigation == true
-        ? 10000
-        : base.clamp(1800, 4500);
+        ? 4000
+        : success == false
+        ? 1800
+        : 1200;
     _timer = Timer(Duration(milliseconds: ms), () {
+      if (!identical(_entry, entry)) return;
       leaving.value = true;
-      _timer = Timer(const Duration(milliseconds: 200), clear);
+      _timer = Timer(_noticeTransition, clear);
     });
   }
 }
@@ -281,7 +298,7 @@ class _Notice extends StatelessWidget {
           tween: Tween(begin: 0, end: gone ? 0 : 1),
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
-              : const Duration(milliseconds: 180),
+              : _noticeTransition,
           curve: Curves.easeOut,
           builder: (_, t, child) => Opacity(
             opacity: t,

@@ -111,7 +111,7 @@ void main() {
       await back();
       await open(NotificationsPage(state: state));
       await tester.pump(const Duration(seconds: 3));
-      results['message_read_page'] = find.text('车辆通知').evaluate().isNotEmpty;
+      results['message_read_page'] = find.text('通知中心').evaluate().isNotEmpty;
       await back();
       binding.reportData = results;
       debugPrint('ACCEPTANCE ${jsonEncode(results)}');
